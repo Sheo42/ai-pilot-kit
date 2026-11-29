@@ -135,6 +135,12 @@ A red main branch or a stuck pull request (CI red, or conflicting, for more
 than a day) is fixed before new work starts: no new thread opens until it is
 green, and the fix is a P1 to-do item.
 
+A draft pull request that has waited more than a day for {{OWNER}}'s
+triage (of a challenge or a review) is stuck too. Its thread says so again
+to {{OWNER}}, in one line with the link, and the coordinator puts it at the
+top of the "waiting on {{OWNER}}" list. Why: a triage asked once and not
+asked again can wait for days while the pull request stays in draft.
+
 ## Merge order
 
 With one CI runner, each merge of `main` into a pull request starts its full
