@@ -11,6 +11,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import trace
 
+# The sample requirements below use the kit's example phases. A project
+# sets its own PHASES in trace.py (docs/method/bootstrap.md), so the tests
+# put the example list back instead of depending on the project's.
+EXAMPLE_PHASES = ["1 Skeleton", "2 Lab", "3 Internal review", "4 First customer", "5 Operations", "6 Scale"]
+
+
+@pytest.fixture(autouse=True)
+def example_phases(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(trace, "PHASES", EXAMPLE_PHASES)
+
 REQUIREMENTS = """# Live monitoring
 
 ### REQ-MON-002: Show the fleet at a glance
