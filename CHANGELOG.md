@@ -71,10 +71,15 @@
    13; `docs/method/ci-runners.md`); and a command block the owner pastes
    holds no placeholder and no secret (`docs/coordinator.md`, section 7,
    item 8). The `developer` agent has both.
-14. Fix: `docs.yml` installs Node.js itself (`setup-node`), as it already
+14. "Stop the line" also covers a draft pull request that has waited more
+    than a day for the owner's triage: its thread reminds the owner once,
+    with the link, and it heads the "waiting on the owner" list
+    (`docs/process.md`; `docs/coordinator.md`, section 6, item 10, and
+    section 7, items 6 and 7).
+15. Fix: `docs.yml` installs Node.js itself (`setup-node`), as it already
    did Python: a self-hosted runner's machine without Node.js failed the
    Markdown lint. A project adds the same step to its copy.
-15. Fix: `scripts/ci/tests/test_trace.py` failed in every project that set
+16. Fix: `scripts/ci/tests/test_trace.py` failed in every project that set
    its own `PHASES` in `trace.py`, as the bootstrap asks: its sample
    requirements use the kit's example phases. The tests now set the
    example list themselves. A project copies the new test file.
