@@ -71,6 +71,9 @@
    13; `docs/method/ci-runners.md`); and a command block the owner pastes
    holds no placeholder and no secret (`docs/coordinator.md`, section 7,
    item 8). The `developer` agent has both.
+14. Fix: `docs.yml` installs Node.js itself (`setup-node`), as it already
+   did Python: a self-hosted runner's machine without Node.js failed the
+   Markdown lint. A project adds the same step to its copy.
 
 ## 0.1.0 (2026-11-24)
 

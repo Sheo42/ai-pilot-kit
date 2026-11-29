@@ -38,8 +38,9 @@ runner, and how one machine can serve several repositories.
    machine share it. Two projects' runs at the same moment slow each
    other; heavy suites keep the turn-taking rules of `docs/process.md`
    ("Merge order") for each runner.
-4. The machine needs `bash`, `git`, Python (installed by `setup-python`)
-   and Node.js (for `npx` and the Markdown lint).
+4. The machine needs only `bash` and `git`: the job installs Python
+   (`setup-python`) and Node.js (`setup-node`, for `npx` and the Markdown
+   lint) itself, so a runner's machine without them still works.
 5. A new push to a pull request cancels the older run of the same
    workflow, so a runner never works on a commit nobody will merge. Runs on
    `main` always finish.
