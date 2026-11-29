@@ -151,6 +151,11 @@ will be thrown away.
 12. **Merging approves the documents.** A merged pull request approves the
     requirements and accepts the ADRs it contains, so a thread sets them to
     their final status before the merge, never after.
+13. **Warn before restarting a runner.** Restarting a CI runner's service,
+    its container engine or its machine cancels the job it is running. Say
+    so to {{OWNER}} first, name the run that would be lost, and wait for it
+    to end when it can wait. Why: a restart in the middle of another pull
+    request's full run throws that run away.
 
 ## 7. Talking with {{OWNER}}
 
@@ -171,6 +176,13 @@ will be thrown away.
    a "review PR #N" item.
 7. **Ask once.** A question already put on a card or in a list is not asked
    again in another message.
+8. **Commands {{OWNER}} pastes are ready to paste.** Each block is
+   numbered and holds no placeholder (`<TOKEN>`, `your-host`) and no
+   secret: give the real value, or a step that reads the value into a shell
+   variable on the machine itself (for example `read -rs TOKEN`). A secret
+   is typed only on the machine, never in a chat, and a secret pasted into
+   a chat by mistake is revoked and replaced. Why: a placeholder gets
+   pasted as it is, and a chat keeps what is pasted into it.
 
 ## 8. Rules the coordinator repeats in every brief
 

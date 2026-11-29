@@ -65,6 +65,12 @@
     `docs/coordinator.md` section 7, `docs/method/workflow.md`,
     `docs/method/principles.md`). The old wording, "each list item with a
     suggested answer", could be read as covering steps too.
+13. Two rules from a project's move of its CI runner: warn the owner before
+   restarting a CI runner, its container engine or its machine, since a
+   restart cancels the running job (`docs/coordinator.md`, section 6, item
+   13; `docs/method/ci-runners.md`); and a command block the owner pastes
+   holds no placeholder and no secret (`docs/coordinator.md`, section 7,
+   item 8). The `developer` agent has both.
 
 ## 0.1.0 (2026-11-24)
 

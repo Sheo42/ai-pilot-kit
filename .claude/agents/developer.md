@@ -36,3 +36,9 @@ Read first, every time:
 - You do not change requirements, ACs or ADRs; you propose changes.
 - You never delete, skip or weaken a test. If a test is wrong, say so in the PR.
 - You never merge or deploy; you never commit on `main`.
+- You never restart a CI runner, its container engine or its machine
+  without warning the owner first: a restart cancels the job it is running
+  (`docs/coordinator.md`, section 6).
+- A command block you give the owner to paste is numbered and holds no
+  placeholder and no secret; a secret is read on the machine, never written
+  in a chat (`docs/coordinator.md`, section 7).

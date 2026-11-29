@@ -43,6 +43,9 @@ runner, and how one machine can serve several repositories.
 5. A new push to a pull request cancels the older run of the same
    workflow, so a runner never works on a commit nobody will merge. Runs on
    `main` always finish.
+6. Restarting a runner's service, its container engine or the machine
+   cancels the job it is running: warn the owner first and wait for the job
+   to end when possible (`docs/coordinator.md`, section 6).
 
 ## Assumptions
 
