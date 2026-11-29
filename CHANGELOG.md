@@ -71,6 +71,11 @@
    13; `docs/method/ci-runners.md`); and a command block the owner pastes
    holds no placeholder and no secret (`docs/coordinator.md`, section 7,
    item 8). The `developer` agent has both.
+14. "Stop the line" also covers a draft pull request that has waited more
+    than a day for the owner's triage: its thread reminds the owner once,
+    with the link, and it heads the "waiting on the owner" list
+    (`docs/process.md`; `docs/coordinator.md`, section 6, item 10, and
+    section 7, items 6 and 7).
 
 ## 0.1.0 (2026-11-24)
 

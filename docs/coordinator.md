@@ -143,7 +143,11 @@ will be thrown away.
    the next one in the order takes its turn meanwhile.
 10. **Stop the line.** A red `main`, or a pull request stuck for more than a
    day (red, or conflicting), is fixed before any new thread starts. The
-   fix is a P1 to-do item of the thread that broke it.
+   fix is a P1 to-do item of the thread that broke it. A draft that has
+   waited more than a day for {{OWNER}}'s triage is stuck too: its thread
+   reminds {{OWNER}} once, in one line with the link, and it goes to the
+   top of the "waiting on {{OWNER}}" list (`docs/process.md`, "Stop the
+   line").
 11. **Delegated merges.** When {{OWNER}} says a pull request is reviewed and
     asks for it to be merged, it merges once its full run is green, and the
     only change allowed after that is merging `main`. Anything else goes
@@ -173,9 +177,12 @@ will be thrown away.
    challenged once, with the reason, before it is applied.
 6. **One "waiting on {{OWNER}}" list**, kept current, not repeated in every
    message. Open pull requests are already {{OWNER}}'s review list: never
-   a "review PR #N" item.
+   a "review PR #N" item. When {{OWNER}} asks what is waiting, the list
+   names each draft that waits for a triage, with its link and since when.
 7. **Ask once.** A question already put on a card or in a list is not asked
-   again in another message.
+   again in another message. The one exception is a triage that has waited
+   more than a day: one reminder, in one line with the link (section 6,
+   item 10).
 8. **Commands {{OWNER}} pastes are ready to paste.** Each block is
    numbered and holds no placeholder (`<TOKEN>`, `your-host`) and no
    secret: give the real value, or a step that reads the value into a shell
