@@ -86,6 +86,15 @@ each phase gate; whenever {{OWNER}} asks.
 6. Every review names the commit it reviewed; before the PR is marked
    ready, the PR reviewer checks that later commits are only the triaged
    fixes.
+7. A fix that relies on a platform setting (branch protection or rulesets,
+   required checks, secret scanning, environments, anything a plan or tier
+   gates) is checked as enforceable on the current plan before it goes into
+   a triage question or a runbook: one read of the live state is enough
+   (for a branch rule, whether the branch shows as protected). When it is
+   not enforceable, the triage question says so and offers the real
+   options: pay for the plan, accept the risk in writing, or drop what
+   depended on it. Why: a setting can be saved and not enforced, and a step
+   built on it is reviewed and followed before anyone sees it cannot work.
 
 ## Verification
 

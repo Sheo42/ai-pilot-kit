@@ -83,6 +83,12 @@
    its own `PHASES` in `trace.py`, as the bootstrap asks: its sample
    requirements use the kit's example phases. The tests now set the
    example list themselves. A project copies the new test file.
+17. A challenge fix that relies on a platform setting (branch rules,
+    required checks, anything a plan gates) is checked as enforceable on the
+    current plan before it reaches a triage question or a runbook; when it
+    is not, the question offers the real options (`docs/process.md`,
+    "Independent challenge", item 7; the challenger's brief in
+    `docs/reviews/README.md`).
 
 ## 0.1.0 (2026-11-24)
 
