@@ -23,8 +23,11 @@ docs/reviews/.
 
 Write docs/reviews/<date>-<topic>-challenge.md: numbered findings, each with
 a severity (High, Medium, Low), where it is, why it matters, a fix, and a
-suggested verdict (accept, defer, reject). End with numbered questions for
-the owner, each with a suggested answer. Open a PR, or commit to <branch>.
+suggested verdict (accept, defer, reject). A fix that relies on a platform
+setting (branch rules, required checks, anything a plan gates) says whether
+the current plan enforces it, checked on the live state. End with numbered
+questions for the owner, each with a suggested answer. Open a PR, or commit
+to <branch>.
 ```
 
 ## Answers file
