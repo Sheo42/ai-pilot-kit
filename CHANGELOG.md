@@ -89,6 +89,19 @@
     is not, the question offers the real options (`docs/process.md`,
     "Independent challenge", item 7; the challenger's brief in
     `docs/reviews/README.md`).
+18. Sync issues, hardened after a question was missed for hours: it was a
+    comment on a closed `sync` issue, posted under the owner's account
+    with the usual tool footer, so the receiving watch took it for its own.
+    Now (`docs/coordinator.md`, section 10, items 5 to 8): every sync post
+    starts with a sender tag, `[from: <project>]`, and a watch knows its
+    own posts by that tag only; a new question goes in a new `sync` issue
+    or a comment that reopens the old one, never only on a closed issue;
+    the watch reports every `sync` issue and every new comment on one,
+    open or closed, whoever posts it; questions are numbered, and the
+    answering project, not the asker, drafts the suggested answers for its
+    own owner to approve. The template asks for the tag. A project's watch
+    task updates its search to include closed `sync` issues and their
+    comments.
 
 ## 0.1.0 (2026-11-24)
 

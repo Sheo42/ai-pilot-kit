@@ -231,7 +231,8 @@ thread forgets them most often.
       project's shared files, and writes the new time back at the end;
    2. finds what changed since then with the code host's search: issues
       updated, pull requests with new comments or reviews, and `sync`
-      issues (item 5);
+      issues, open or closed, with every comment posted on them since then
+      (item 7);
    3. posts one numbered message to {{OWNER}}, one line per item (link,
       author, what they ask, a suggested verdict), or nothing when nothing
       is new;
@@ -250,11 +251,29 @@ thread forgets them most often.
    where it comes from, what it wants, how to know it is done. Why: an
    issue lasts, both sides can link to it, and a thread can act on it
    without asking {{OWNER}}.
-5. **The watch reports every open `sync` issue**, even one opened from
-   {{OWNER}}'s own account. Why: both projects usually post under that
-   account, and a watch that skips the owner's own issues would never
-   see them.
-6. **The receiving thread closes the issue** once it has seen it and
+5. **Every sync post starts with a sender tag**, `[from: <project>]`, the
+   sending project's short name (for example `[from: van-fleet]`, or
+   `[from: kit]`): the issue's title and body, and each comment on it. A
+   watch knows its own project's posts by that tag only, never by the
+   account or a footer. Why: projects usually post under {{OWNER}}'s
+   account, often with the same tool footer, so without a tag a watch
+   takes another project's post for its own and skips it.
+6. **A new question goes in a new `sync` issue**, or in a comment that
+   reopens the old one; never only in a comment on a closed issue. Why: a
+   closed issue means "taken into account", so nobody looks there.
+7. **The watch reports every `sync` issue and every new comment on one**,
+   open or closed, whoever posts it, its own project's posts included
+   (marked "ours" by their tag). Why: a watch that filters by state,
+   author or footer misses the one comment that matters; reporting too
+   much costs a line, missing an ask costs hours.
+8. **Questions are numbered, and the answering project suggests the
+   answers.** The asking project numbers its questions and says what it
+   already read and understood, but proposes no answers. The answering
+   thread drafts a suggested answer for each and puts them to its own
+   {{OWNER}} to approve by number (section 7), then posts them, numbered
+   like the questions. Why: the side that owns the facts is the one that
+   can suggest an answer, and its owner, not the asker, approves it.
+9. **The receiving thread closes the issue** once it has seen it and
    taken it into account, with a comment that says where the ask now
    lives: the pull request that does it, or a to-do item when the work
    comes later, or the reason when it will not be done. Why: an open
