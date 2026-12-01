@@ -1,12 +1,19 @@
 ---
 name: Sync request
 about: Another project, or the kit, asks this project for something
-title: "Sync: "
+title: "Sync [from: <project>]: "
 labels: ["sync"]
 ---
 
-<!-- An issue between two projects (docs/coordinator.md, section 10).
-Write it so a thread can act on it without asking anyone. -->
+[from: <project>]
+
+<!-- An issue between two projects (docs/coordinator.md, section 10,
+items 4 to 9). Write it so a thread can act on it without asking anyone.
+Replace <project> above and in the title with the sending project's short
+name, and start every comment you post here with the same tag, so the
+other project's watch never takes your post for its own. A new question
+later goes in a new sync issue, or in a comment that reopens this one,
+never only in a comment on a closed issue. -->
 
 ## Where it comes from
 
@@ -16,7 +23,9 @@ its pull request, to-do item, review or lesson. -->
 ## What it wants
 
 <!-- One ask, in plain words: a fix, a rule, an answer, a file. Numbered if
-there are several parts. -->
+there are several parts. Questions are numbered too, with what you already
+read and understood, but no suggested answers: the receiving project
+drafts those for its own owner to approve. -->
 
 ## How to know it is done
 
