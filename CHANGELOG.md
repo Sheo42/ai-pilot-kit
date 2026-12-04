@@ -102,6 +102,13 @@
     own owner to approve. The template asks for the tag. A project's watch
     task updates its search to include closed `sync` issues and their
     comments.
+19. "Stop the line" says who finds a stuck pull request: the thread that
+    writes the merge order, each time it changes, and the scheduled watch,
+    for anything red or conflicting for more than a day. A red one merges
+    `main` and runs again when `main` gained code since, and goes back to
+    its thread otherwise; being first in the order never re-runs it
+    (`docs/process.md`; `docs/coordinator.md`, section 6, item 10). The CI
+    queue extra (kit TODO-002) gains a stuck-PR check to build.
 
 ## 0.1.0 (2026-11-24)
 
