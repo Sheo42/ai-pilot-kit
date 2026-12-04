@@ -109,6 +109,12 @@
     its thread otherwise; being first in the order never re-runs it
     (`docs/process.md`; `docs/coordinator.md`, section 6, item 10). The CI
     queue extra (kit TODO-002) gains a stuck-PR check to build.
+20. CI on a self-hosted runner: a Python job installs into a venv of its
+    own, never into the `setup-python` install that all jobs share, and
+    every job has a time limit, `CI_TIMEOUT_MINUTES` (20 minutes when
+    unset). `docs.yml` does both (`docs/method/ci-runners.md`, items 7
+    and 8). A project that copied `docs.yml` does the same in each of its
+    Python jobs.
 
 ## 0.1.0 (2026-11-24)
 

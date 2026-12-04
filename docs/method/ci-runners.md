@@ -47,6 +47,19 @@ runner, and how one machine can serve several repositories.
 6. Restarting a runner's service, its container engine or the machine
    cancels the job it is running: warn the owner first and wait for the job
    to end when possible (`docs/coordinator.md`, section 6).
+7. **A Python job installs into a venv of its own**, made after
+   `setup-python`, without system site-packages, never into the
+   `setup-python` install itself. On a self-hosted runner that install is
+   shared by every job of every branch: a package one branch adds stays
+   there and changes the checks of the others (a type checker turned red
+   on pull requests that did not touch the code). `docs.yml` makes it in
+   the runner's temporary folder, outside the checkout, so the document
+   checks and the Markdown lint never read its files.
+8. **Every job has a time limit**, `timeout-minutes` read from the
+   repository variable `CI_TIMEOUT_MINUTES`, 20 when unset. A job that
+   hangs on a self-hosted runner otherwise holds it for every pull
+   request until GitHub's own limit of several hours. A project with a
+   longer suite sets the variable instead of editing the workflow.
 
 ## Assumptions
 
