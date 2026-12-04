@@ -144,6 +144,16 @@ A red main branch or a stuck pull request (CI red, or conflicting, for more
 than a day) is fixed before new work starts: no new thread opens until it is
 green, and the fix is a P1 to-do item.
 
+Nothing finds a stuck pull request by itself, so someone looks: the thread
+that writes the merge order checks every open pull request, drafts too,
+each time the order changes, and the scheduled watch of the code host (if
+the project has one) lists every pull request red or conflicting for more
+than a day. A red one whose failure may be fixed on `main` (`main` gained
+code since its red run) merges `main` and runs again; one whose failure is
+its own (`main` gained only documents) goes back to its thread. Being first
+in the order never re-runs a red pull request. Without a script, the check
+is done by hand from the code host's list of pull requests and their checks.
+
 A draft pull request that has waited more than a day for {{OWNER}}'s
 triage (of a challenge or a review) is stuck too. Its thread says so again
 to {{OWNER}}, in one line with the link, and the coordinator puts it at the
