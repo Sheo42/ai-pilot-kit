@@ -115,6 +115,13 @@
     unset). `docs.yml` does both (`docs/method/ci-runners.md`, items 7
     and 8). A project that copied `docs.yml` does the same in each of its
     Python jobs.
+21. CI settings follow the runner: a setting that depends on the machine's
+    size reads `RUNNER_ENVIRONMENT` and `nproc`, with a value per kind of
+    runner, and a pull request that changes one says what it does on the
+    hosted runner (`docs/method/ci-runners.md`, item 9). A dependency
+    update pull request still red after a rebase gets a thread the same
+    day (`docs/process.md`, "Stop the line"; `docs/coordinator.md`,
+    section 6, item 10).
 
 ## 0.1.0 (2026-11-24)
 

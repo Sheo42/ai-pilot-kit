@@ -60,6 +60,17 @@ runner, and how one machine can serve several repositories.
    hangs on a self-hosted runner otherwise holds it for every pull
    request until GitHub's own limit of several hours. A project with a
    longer suite sets the variable instead of editing the workflow.
+9. **CI settings follow the runner.** A setting that depends on the
+   machine's size (parallel processes, memory, a time limit) reads the
+   kind of runner the job is on (`RUNNER_ENVIRONMENT`, `self-hosted` or
+   `github-hosted`) and the machine (`nproc`), with its own value per kind
+   of runner; never one number for both. Pull requests from dependency
+   updates and from forks run on the hosted runner even when the project
+   uses a self-hosted one, so a number tuned on the project's own machine
+   turns them red. A pull request that changes such a setting says in its
+   description what it does on the hosted runner too. For example, a small
+   script can print the test process count: the project's own value on its
+   runner, one per CPU on the hosted one.
 
 ## Assumptions
 

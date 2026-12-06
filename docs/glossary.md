@@ -21,6 +21,7 @@ alphabetically within each section.
 | Claim test | A check that compares what a document says with what the code does, so the two cannot drift apart |
 | Coordinator, thread | The Claude session that talks with the owner in the project chat, and the separate sessions it starts, one per piece of work |
 | Coordinator playbook | The kit's `docs/coordinator.md`: how the coordinator starts threads, chooses each pull request's reviews and the merge order, and talks with the owner, written so another project does not have to rebuild it from project memory |
+| Dependency update pull request, Dependabot | A pull request a bot opens to update a library the project uses (Dependabot is GitHub's); it runs on the hosted runner even when the project uses a self-hosted one. Still red after the bot rebased it, it gets a thread the same day (`docs/process.md`, "Stop the line") |
 | Differential test | A test that runs the old and the new version of something on the same input and compares the results (for example, database migrations run in two orders) |
 | Draft pull request | A pull request marked as not ready: it cannot be merged, and CI runs only its fast checks until it is marked ready for review |
 | Exploratory POC | A throwaway proof of concept built without requirements, to give the owner something to try; closed by turning the feedback into requirements |
@@ -41,7 +42,7 @@ alphabetically within each section.
 | Round limit | How many CI runs of the same failing job, or review send-backs for the same finding, a session takes before it gets a fresh look and then asks the owner (`docs/process.md`, "Verification") |
 | Repository variable, `CI_RUNS_ON`, `CI_TIMEOUT_MINUTES` | A setting of the GitHub repository that workflows read: `CI_RUNS_ON` names the runner labels, hosted runners when unset; `CI_TIMEOUT_MINUTES` is how long a job may run before GitHub stops it, 20 when unset (`docs/method/ci-runners.md`) |
 | Venv | A Python virtual environment: a folder with its own Python and packages, so what one job installs does not reach another (`docs/method/ci-runners.md`, item 7) |
-| Self-hosted runner | A machine of the owner's that runs CI jobs for a repository, instead of GitHub's hosted runners; never used by a public repository (`docs/method/ci-runners.md`) |
+| Self-hosted runner | A machine of the owner's that runs CI jobs for a repository, instead of GitHub's hosted runners; never used by a public repository (`docs/method/ci-runners.md`). A job knows which kind of runner it is on from `RUNNER_ENVIRONMENT` (`self-hosted` or `github-hosted`), and a setting that depends on the machine's size follows it (item 9) |
 | Sender tag | `[from: <project>]`, the sending project's short name, at the start of a sync issue's title and body and of each comment on it, so a watch knows its own posts by the tag, never by the account or a footer (`docs/coordinator.md`, section 10, item 5) |
 | Stop the line | A red main branch or a stuck pull request is fixed before new work starts |
 | Skill, verify skill | A packaged set of instructions a Claude session loads for one kind of task (`.claude/skills/<name>/SKILL.md`); the `verify` skill holds the checks run before each commit |

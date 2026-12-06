@@ -151,7 +151,8 @@ will be thrown away.
    (or the thread that writes the merge order) checks the open pull
    requests each time the order changes, and the watch reports those red
    or conflicting for more than a day. Being first in the order never
-   re-runs a red pull request.
+   re-runs a red pull request. A dependency update pull request still red
+   after the bot rebased it gets a thread the same day.
 11. **Delegated merges.** When {{OWNER}} says a pull request is reviewed and
     asks for it to be merged, it merges once its full run is green, and the
     only change allowed after that is merging `main`. Anything else goes
