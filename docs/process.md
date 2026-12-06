@@ -154,6 +154,15 @@ its own (`main` gained only documents) goes back to its thread. Being first
 in the order never re-runs a red pull request. Without a script, the check
 is done by hand from the code host's list of pull requests and their checks.
 
+A dependency update pull request (opened by a bot such as GitHub's
+Dependabot) still red after the bot rebased it gets a thread the same day,
+which reads the failing job's log. The same failure on several of them,
+even ones that touch none of that job's code, means the project's CI is at
+fault, often a setting tuned for another runner
+(`docs/method/ci-runners.md`, item 9): it is fixed there first. Why: such
+pull requests broke nothing, yet sat red for days because nobody owned
+them.
+
 A draft pull request that has waited more than a day for {{OWNER}}'s
 triage (of a challenge or a review) is stuck too. Its thread says so again
 to {{OWNER}}, in one line with the link, and the coordinator puts it at the
