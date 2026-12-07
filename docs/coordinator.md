@@ -216,8 +216,11 @@ thread forgets them most often.
 ## 9. Ending a thread
 
 1. Its pull request closes the to-do items it resolved.
-2. The chronicler writes the journal entry, with its usage line (tokens of
-   the thread, `agents/chronicler.md`).
+2. The chronicler writes the journal entry, with its usage line and usage
+   records (tokens and active time of the thread, by role,
+   `agents/chronicler.md`). The thread reads its own session's `result`
+   events first and hands the figures over; `scripts/ci/usage.py report`
+   adds the records up for the project.
 3. Numbers that only show their order on `main`, such as the next lesson
    number, are taken just before the merge, from `main`, not when the
    thread starts.

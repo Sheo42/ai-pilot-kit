@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""Time and tokens used by each agent role, across the project.
+
+The rules are in `.claude/agents/chronicler.md`, "Usage line and usage record".
+
+Every journal entry carries, besides its readable "**Usage.**" line, one
+machine-readable record per model, as an HTML comment:
+
+    <!-- usage: role=builder model=claude-opus-5-5 read=30100000 written=401000
+         output=108000 input=245 active_min=95 source=session -->
+
+(on one line). Older entries, written before the record existed, are read once
+into `docs/chronicle/usage-backfill.csv` (`backfill`), which is then frozen;
+a project with no such entries has no backfill file.
+`report` adds both up per role, per model and per month.
+
+Subcommands:
+  measure   count this container's Claude Code transcripts (tokens and active
+            time) and print the record lines for a role
+  turns     add up a CSV of a session's `result` events (columns at, model,
+            duration_ms, api_ms, input, written, read, output; see `sum_turns`)
+            and print the record lines
+  backfill  read the journal's free-text usage lines into the backfill CSV
+  report    totals per role, per model and per month, in Markdown
+
+Active time is the time the agent was working: the sum of its turns'
+durations (`turns`), or the sum of the gaps between consecutive transcript
+messages, each gap capped at the idle cap (`measure`, default 5 minutes).
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import glob
+import itertools
+import json
+import os
+import re
+import sys
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+JOURNAL = ROOT / "docs" / "chronicle" / "journal"
+BACKFILL = ROOT / "docs" / "chronicle" / "usage-backfill.csv"
+
+ROLES = ("builder", "challenger", "design", "fix", "watch", "coordinator", "chronicler", "other")
+SOURCES = ("session", "transcript", "journal", "none")
+TOKEN_KEYS = ("read", "written", "output", "input")
+FIELDS = ("date", "entry", "role", "model", *TOKEN_KEYS, "active_min", "source")
+
+RECORD_RE = re.compile(r"<!--\s*usage:\s*(?P<body>[^>]*?)\s*-->")
+MODEL_RE = re.compile(r"claude-(?:opus|fable|sonnet|haiku)-\d+-\d+|Opus 5\.5|Fable 5\.2|\bFable\b")
+MODEL_NAMES = {"Opus 5.5": "claude-opus-5-5", "Fable 5.2": "claude-fable-5-2", "Fable": "claude-fable-5-2"}
+NUMBER = r"(\d+(?:[.,]\d+)?)\s*(M|k|K)?"
+PATTERNS = {
+    "read": re.compile(NUMBER + r"\s*(?:tokens\s+)?read\b"),
+    "written": re.compile(NUMBER + r"\s*(?:tokens\s+)?written(?: to cache)?"),
+    "output": re.compile(NUMBER + r"\s*(?:tokens\s+)?output"),
+    "input": re.compile(NUMBER + r"\s*uncached input"),
+}
+
+
+@dataclass
+class Record:
+    """Tokens and active time of one role on one model, for one journal entry."""
+
+    date: str
+    entry: str
+    role: str
+    model: str
+    tokens: dict[str, int] = field(default_factory=lambda: dict.fromkeys(TOKEN_KEYS, 0))
+    active_min: int | None = None
+    source: str = "none"
+
+    def row(self) -> dict[str, str]:
+        return {
+            "date": self.date,
+            "entry": self.entry,
+            "role": self.role,
+            "model": self.model,
+            **{k: str(self.tokens[k]) for k in TOKEN_KEYS},
+            "active_min": "" if self.active_min is None else str(self.active_min),
+            "source": self.source,
+        }
+
+    def comment(self) -> str:
+        parts = [f"role={self.role}", f"model={self.model}"]
+        parts += [f"{k}={self.tokens[k]}" for k in TOKEN_KEYS]
+        if self.active_min is not None:
+            parts.append(f"active_min={self.active_min}")
+        parts.append(f"source={self.source}")
+        return "<!-- usage: " + " ".join(parts) + " -->"
+
+
+def _scaled(value: str, unit: str | None) -> int:
+    whole, _, part = value.partition(",")
+    # "8,660" is a thousands separator; "0,9" a decimal comma.
+    number = float(whole + part) if len(part) == 3 and not unit else float(value.replace(",", "."))
+    scale = {"M": 1_000_000, "k": 1_000, "K": 1_000}.get(unit or "", 1)
+    return round(number * scale)
+
+
+def parse_free_text(text: str) -> dict[str, dict[str, int]]:
+    """Token counts per model in a free-text usage line; empty when it gives none."""
+    found: dict[str, dict[str, int]] = {}
+    marks = list(MODEL_RE.finditer(text))
+    segments: list[tuple[str, str]]
+    if marks:
+        segments = []
+        for i, mark in enumerate(marks):
+            end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+            segments.append((MODEL_NAMES.get(mark.group(0), mark.group(0)), text[mark.end() : end]))
+    else:
+        segments = [("unknown", text)]
+    for model, segment in segments:
+        counts = {}
+        for key, pattern in PATTERNS.items():
+            match = pattern.search(segment)
+            counts[key] = _scaled(match.group(1), match.group(2)) if match else 0
+        if counts["read"] or counts["output"]:
+            total = found.setdefault(model, dict.fromkeys(TOKEN_KEYS, 0))
+            for key in TOKEN_KEYS:
+                total[key] += counts[key]
+    return found
+
+
+def guess_role(entry: str, model: str) -> str:
+    """The role of a journal entry written before records existed, from its name and model."""
+    name = entry.lower()
+    if "challenge" in name or "recheck" in name or model.startswith("claude-fable"):
+        return "challenger"
+    if "watch" in name:
+        return "watch"
+    if "design" in name or "adr" in name:
+        return "design"
+    if name.split("-", 3)[-1].startswith(("fix", "repair")):
+        return "fix"
+    return "builder"
+
+
+def usage_line(text: str) -> str | None:
+    for line in text.splitlines():
+        if line.startswith("**Usage.**"):
+            return line[len("**Usage.**") :]
+    return None
+
+
+def backfill_records(journal: Path) -> Iterator[Record]:
+    """One record per model of each entry's free-text usage line; `none` when it has no figures."""
+    for path in sorted(journal.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        if RECORD_RE.search(text):
+            continue  # the entry has its own records
+        line = usage_line(text)
+        if line is None:
+            continue
+        date, entry = path.name[:10], path.stem
+        counts = parse_free_text(line)
+        if not counts:
+            yield Record(date, entry, guess_role(entry, ""), "unknown", source="none")
+            continue
+        for model, tokens in counts.items():
+            yield Record(date, entry, guess_role(entry, model), model, tokens, source="journal")
+
+
+def entry_records(journal: Path) -> Iterator[Record]:
+    """The records written in the entries themselves."""
+    for path in sorted(journal.glob("*.md")):
+        for match in RECORD_RE.finditer(path.read_text(encoding="utf-8")):
+            values = dict(pair.split("=", 1) for pair in match.group("body").split() if "=" in pair)
+            try:
+                tokens = {k: int(values.get(k, "0")) for k in TOKEN_KEYS}
+                active = values.get("active_min")
+                minutes = int(active) if active else None
+            except ValueError as error:
+                raise SystemExit(
+                    f"{path.name}: usage record with a value that is not a whole number: {error}"
+                ) from None
+            role, source = values.get("role", "other"), values.get("source", "none")
+            if role not in ROLES or source not in SOURCES:
+                raise SystemExit(f"{path.name}: usage record role '{role}' or source '{source}' is not a known one")
+            yield Record(path.name[:10], path.stem, role, values.get("model", "unknown"), tokens, minutes, source)
+
+
+def read_backfill(path: Path) -> Iterator[Record]:
+    if not path.exists():
+        return
+    with path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            tokens = {k: int(row[k] or 0) for k in TOKEN_KEYS}
+            active = row["active_min"]
+            yield Record(
+                row["date"],
+                row["entry"],
+                row["role"],
+                row["model"],
+                tokens,
+                int(active) if active else None,
+                row["source"],
+            )
+
+
+def write_backfill(records: Iterable[Record], path: Path) -> int:
+    rows = [r.row() for r in records]
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
+
+
+def _parse_time(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def measure_transcripts(files: Iterable[str], idle_cap_s: float) -> tuple[dict[str, dict[str, int]], float]:
+    """Tokens per model (each reply once) and active seconds, from Claude Code transcripts."""
+    seen: set[str] = set()
+    tokens: dict[str, dict[str, int]] = {}
+    stamps: dict[str, datetime] = {}
+    keys = {
+        "input_tokens": "input",
+        "cache_creation_input_tokens": "written",
+        "cache_read_input_tokens": "read",
+        "output_tokens": "output",
+    }
+    for name in files:
+        with open(name, encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                message = event.get("message") or {}
+                stamp = _parse_time(str(event.get("timestamp") or ""))
+                key = str(event.get("uuid") or message.get("id") or "")
+                if stamp and key:  # a resumed session copies earlier events: count each once
+                    stamps[key] = stamp
+                usage, mid = message.get("usage"), message.get("id")
+                if not usage or not mid or mid in seen:
+                    continue
+                seen.add(mid)
+                total = tokens.setdefault(message.get("model", "unknown"), dict.fromkeys(TOKEN_KEYS, 0))
+                for raw, key in keys.items():
+                    total[key] += int(usage.get(raw) or 0)
+    # One timeline for the main session and its subagents, so parallel work is not counted twice.
+    times = sorted(stamps.values())
+    active = sum(min((b - a).total_seconds(), idle_cap_s) for a, b in itertools.pairwise(times))
+    return tokens, active
+
+
+def sum_turns(path: Path) -> tuple[dict[str, dict[str, int]], float, float]:
+    """Tokens per model, turn seconds and model seconds, from a CSV of a session's `result` events.
+
+    Columns: at, model, duration_ms, api_ms, input, written, read, output, copied from each
+    `result` event: `duration_ms` is that turn's own time; `duration_api_ms` (api_ms) and the
+    `modelUsage` counts are running totals since the session's process started, so they drop
+    back when the process restarts (a container restart). An event where any running total is
+    lower than at the previous event starts a new run, for every column at once; the total is
+    the sum of each run's last values. One row per model per event, in any order.
+    """
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    events: dict[datetime, list[dict[str, str]]] = collections.defaultdict(list)
+    for number, row in enumerate(rows, start=2):
+        stamp = _parse_time(row["at"])
+        if stamp is None:
+            raise SystemExit(f"{path}:{number}: '{row['at']}' is not a time (ISO 8601)")
+        events[stamp].append(row)
+    turn_ms = 0
+    model_ms = 0
+    tokens: dict[str, dict[str, int]] = {}
+    run_api = 0
+    run_tokens: dict[str, dict[str, int]] = {}
+
+    def close_run() -> None:
+        for model, counts in run_tokens.items():
+            total = tokens.setdefault(model, dict.fromkeys(TOKEN_KEYS, 0))
+            for key in TOKEN_KEYS:
+                total[key] += counts[key]
+
+    for stamp in sorted(events):
+        group = events[stamp]
+        turn_ms += max(int(r["duration_ms"] or 0) for r in group)
+        api = max(int(r["api_ms"] or 0) for r in group)
+        now = {r["model"]: {k: int(r[k] or 0) for k in TOKEN_KEYS} for r in group}
+        restarted = api < run_api or any(
+            now[m][k] < run_tokens[m][k] for m in now if m in run_tokens for k in TOKEN_KEYS
+        )
+        if restarted:
+            close_run()
+            model_ms += run_api
+            run_tokens = {}
+        run_api = api
+        run_tokens.update(now)
+    close_run()
+    model_ms += run_api
+    return tokens, turn_ms / 1000, model_ms / 1000
+
+
+def runs_total(values: list[int]) -> int:
+    """Sum of the last value of each run of rising running totals (a drop marks a restart)."""
+    total, last = 0, 0
+    for value in values:
+        if value < last:
+            total += last
+        last = value
+    return total + last
+
+
+def records_for(
+    tokens: dict[str, dict[str, int]], active_s: float, role: str, source: str, entry: str = ""
+) -> list[Record]:
+    """One record per model; the active time goes on the model that wrote the most output."""
+    if not tokens:
+        return []
+    main = max(tokens, key=lambda m: tokens[m]["output"])
+    date = entry[:10]
+    return [
+        Record(date, entry, role, model, counts, round(active_s / 60) if model == main else None, source)
+        for model, counts in sorted(tokens.items())
+    ]
+
+
+def _millions(value: int) -> str:
+    return f"{value / 1_000_000:.1f} M"
+
+
+def report(records: list[Record]) -> str:
+    """Markdown tables: per role, per model, per month."""
+    lines = []
+    measured = [r for r in records if r.source != "none"]
+    unmeasured = {r.entry for r in records if r.source == "none"} - {r.entry for r in measured}
+    lines.append(
+        f"{len({r.entry for r in measured})} journal entries with figures, {len(unmeasured)} without. "
+        "Totals are lower bounds: entries without figures, journal entries without a usage line and "
+        "threads that wrote no entry are not counted. A line that counted a whole container may "
+        "include earlier work of the same thread, also counted by an earlier entry."
+    )
+    keys: dict[str, Callable[[Record], str]] = {
+        "Role": lambda r: r.role,
+        "Model": lambda r: r.model,
+        "Month": lambda r: r.date[:7],
+    }
+    for title, key in keys.items():
+        groups: dict[str, list[Record]] = collections.defaultdict(list)
+        for record in measured:
+            groups[key(record)].append(record)
+        lines += [
+            "",
+            f"| {title} | Entries | Read from cache | Written to cache | Output | Active time (h) |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+        for name in sorted(groups, key=lambda g: -sum(r.tokens["read"] for r in groups[g])):
+            group = groups[name]
+            timed = [r.active_min for r in group if r.active_min is not None]
+            hours = f"{sum(timed) / 60:.1f} ({len(timed)} timed)" if timed else "not measured"
+            lines.append(
+                f"| {name} | {len({r.entry for r in group})} | {_millions(sum(r.tokens['read'] for r in group))} "
+                f"| {_millions(sum(r.tokens['written'] for r in group))} "
+                f"| {_millions(sum(r.tokens['output'] for r in group))} | {hours} |"
+            )
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("measure", "turns"):
+        command = sub.add_parser(name)
+        command.add_argument("--role", required=True, choices=ROLES)
+        command.add_argument("--entry", default="", help="journal entry name, YYYY-MM-DD-title")
+        if name == "turns":
+            command.add_argument("csv", type=Path)
+        else:
+            command.add_argument(
+                "--transcripts", default=os.path.expanduser("~/.claude/projects/**/*.jsonl"), help="glob"
+            )
+            command.add_argument("--idle-cap-min", type=float, default=float(os.environ.get("USAGE_IDLE_CAP_MIN", 5)))
+    back = sub.add_parser("backfill")
+    back.add_argument("--journal", type=Path, default=JOURNAL)
+    back.add_argument("--out", type=Path, default=BACKFILL)
+    rep = sub.add_parser("report")
+    rep.add_argument("--journal", type=Path, default=JOURNAL)
+    rep.add_argument("--backfill", type=Path, default=BACKFILL)
+    args = parser.parse_args(argv)
+
+    if args.command in ("measure", "turns"):
+        if args.command == "measure":
+            files = glob.glob(args.transcripts, recursive=True)
+            tokens, active = measure_transcripts(files, args.idle_cap_min * 60)
+            source = "transcript"
+        else:
+            tokens, active, model_s = sum_turns(args.csv)
+            source = "session"
+            print(f"Model time (API): {model_s / 60:.0f} min; turn time: {active / 60:.0f} min.", file=sys.stderr)
+        records = records_for(tokens, active, args.role, source, args.entry)
+        if not records:
+            print("No usage found: write the usage line as not available, and say why.", file=sys.stderr)
+            return 1
+        for record in records:
+            print(record.comment())
+        return 0
+    if args.command == "backfill":
+        count = write_backfill(backfill_records(args.journal), args.out)
+        print(f"{count} rows written to {args.out}")
+        return 0
+    own = list(entry_records(args.journal))
+    with_records = {r.entry for r in own}
+    backfilled = [r for r in read_backfill(args.backfill) if r.entry not in with_records]
+    known = with_records | {r.entry for r in backfilled}
+    # An entry written after the backfill with a free-text line only is read from its text.
+    late = [r for r in backfill_records(args.journal) if r.entry not in known]
+    records = backfilled + late + own
+    print(report(records))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

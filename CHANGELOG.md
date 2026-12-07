@@ -122,6 +122,14 @@
     update pull request still red after a rebase gets a thread the same
     day (`docs/process.md`, "Stop the line"; `docs/coordinator.md`,
     section 6, item 10).
+22. Time and tokens per agent role: each journal entry adds, under its
+    usage line, one usage record per model (role, tokens, active time,
+    source), read from the thread's own session `result` events since cloud
+    threads keep no transcripts. `scripts/ci/usage.py` adds the turns up
+    (`turns`), counts transcripts when there are any (`measure`), reads
+    older free-text lines once (`backfill`) and totals per role, model and
+    month (`report`) (`.claude/agents/chronicler.md`; `docs/coordinator.md`,
+    section 9, item 2; from the first project, kit issue #28).
 
 ## 0.1.0 (2026-11-24)
 
