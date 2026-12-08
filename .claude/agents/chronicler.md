@@ -23,7 +23,7 @@ caught late, a role that proved useful or useless, a rule broken on purpose).
 
 1. **Journal** (`docs/chronicle/journal/YYYY-MM-DD-short-title.md`): at most
    about 15 lines per session: numbered steps, who drove them, the PRs, a
-   few lessons, and the usage line (below).
+   few lessons, and the usage line and records (below).
 2. **Agents history** (`docs/chronicle/agents-history.md`): one row per
    change to an agent, `CLAUDE.md` or the process: date, change, why, and
    the effect once known. Fill the effect column at the next phase gate at
@@ -33,39 +33,56 @@ caught late, a role that proved useful or useless, a rule broken on purpose).
 4. **Phase entry**: at each gate, the phase in a few steps, with a handful of
    sourced numbers, including the owner's review minutes if recorded.
 
-## Usage line
+## Usage line and usage record
 
-Each journal entry ends with one line on what the thread used, read from the
-thread's own transcript, for example: "**Usage.** claude-opus-5-5: 0.9 M
-tokens read from cache, 56 k written to cache, 5 k output." Run this in the
-thread that did the work, before it ends (it counts the main session and its
-subagents; each reply is counted once):
+Each journal entry ends with one readable line on what the thread used, for
+example: "**Usage.** claude-opus-5-5: 0.9 M tokens read from cache, 56 k
+written to cache, 5 k output; 95 minutes of active time." Right under it go
+the machine-readable records that `scripts/ci/usage.py report` adds up per
+role, model and month, one HTML comment per model:
 
-```bash
-python3 - <<'EOF'
-import glob, json, os, collections
-seen, tot = set(), collections.defaultdict(collections.Counter)
-for f in glob.glob(os.path.expanduser("~/.claude/projects/**/*.jsonl"), recursive=True):
-    for line in open(f):
-        m = json.loads(line).get("message") or {}
-        u, mid = m.get("usage"), m.get("id")
-        if not u or mid in seen:
-            continue
-        seen.add(mid)
-        for k in ("input_tokens", "cache_creation_input_tokens",
-                  "cache_read_input_tokens", "output_tokens"):
-            tot[m.get("model", "?")][k] += u.get(k) or 0
-for model, c in tot.items():
-    print(model, dict(c))
-EOF
+```text
+<!-- usage: role=builder model=claude-opus-5-5 read=900000 written=56000 output=5000 input=80 active_min=95 source=session -->
 ```
 
-Limits, say them rather than guess: a thread sees only its own transcript
-(the coordinator cannot count other threads; the project total is the sum of
-the entries' lines), the plan reports usage as a share of its limits, not as
-credits or money, and threads that ended before this rule left
-no transcript to count. When the transcript is not there (another tool, a
-local session elsewhere), write "**Usage.** not available" and why.
+1. **Role**, one of: `builder` (builds a to-do item or a pull request),
+   `challenger` (blind challenge or recheck), `design` (ADR or design
+   thread), `fix` (a defect or a red build), `watch` (the issue watch),
+   `coordinator`, `chronicler`, `other`. A thread's subagents count in the
+   thread's role; a thread that changed role writes one entry per role.
+2. **Where the figures come from** (`source`), in this order:
+   1. `session`: the thread's own `result` events. The thread reads them
+      before asking you (a subagent has no session tools) and gives you
+      the CSV below or the record lines. They are read with the
+      `list_events` tool (kinds `result`) on the thread's session, which
+      `get_session` names. Each event gives `duration_ms` (that turn's
+      time), and running totals since the process started: `duration_api_ms`
+      and, per model, `modelUsage` (`inputTokens`,
+      `cacheCreationInputTokens`, `cacheReadInputTokens`, `outputTokens`).
+      Write one CSV row per event and model (`at,model,duration_ms,api_ms,
+      input,written,read,output`), then run `python3 scripts/ci/usage.py
+      turns --role ROLE --entry ENTRY rows.csv`: it adds the turns' times
+      and handles the running totals restarting with the container. When
+      the thread is too long to page, the newest event alone gives the
+      totals since the last restart: say so in the line.
+   2. `transcript`: `python3 scripts/ci/usage.py measure --role ROLE`
+      counts the Claude Code transcripts in the container
+      (`~/.claude/projects`), when there are any; cloud project threads
+      no longer keep them (seen 2026-12-07).
+   3. `none`: say "**Usage.** not available" and why, and write the
+      record with `source=none` and no figures, so the report counts the
+      entry as unmeasured.
+3. **Active time** is the time the agent was working: the sum of its turns
+   (`session`), or of the gaps between transcript messages capped at 5
+   minutes (`transcript`). It includes tool runs and local tests, not CI
+   runs. Never write it in human hours of work: it is machine time.
+4. **Limits**, said rather than guessed: the plan reports usage as a share
+   of its limits, not as money; a thread that writes no entry (the
+   coordinator, a scheduled watch) is not counted. A project whose older
+   entries have only a free-text usage line reads them once into
+   `docs/chronicle/usage-backfill.csv` (`usage.py backfill`, roles guessed
+   from the entry's name and model, no time) and then keeps that file as
+   it is.
 
 ## Closing the loop
 

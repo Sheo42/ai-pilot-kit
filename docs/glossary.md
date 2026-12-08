@@ -13,6 +13,7 @@ alphabetically within each section.
 
 | Term | Meaning |
 |---|---|
+| Active time (agent) | The machine time an agent role spent working on a thread: the sum of its turns' durations, read from the session's `result` events, or the gaps between transcript messages capped at 5 minutes. Recorded in the usage record; never a count of human hours (`.claude/agents/chronicler.md`) |
 | AC | Acceptance criterion: one testable Given / When / Then condition of a requirement |
 | ADR | Architecture Decision Record: a short document recording one decision, its options and consequences |
 | AI pilot kit | The template repository this project started from: the rules, roles, templates and checks of the method. `KIT_VERSION` says which version; general improvements go back to it (`docs/process.md`, "The kit") |
@@ -51,4 +52,5 @@ alphabetically within each section.
 | Traceability | The link from each requirement and AC to the tests that prove it, generated from the test tags, never edited by hand |
 | Triage | The owner's call on each finding or question, by number: accept, defer (with a phase) or reject (with a reason) |
 | Use case, UC | One person's whole task across features, step by step: actor, goal, starting state, main steps with what the person sees, other paths, the requirement ACs it crosses and its test. `UC-NN` in `docs/use-cases.md`; each one is a browser journey or an integration scenario tagged `uc: UC-NN` (`docs/process.md`, "Use cases") |
+| Usage record | The machine-readable HTML comment under a journal entry's usage line: role, model, tokens (read from cache, written to cache, output, uncached input), active time and where the figures come from (`session`, `transcript`, `journal`, `none`). `scripts/ci/usage.py report` adds them up per role, model and month (`.claude/agents/chronicler.md`) |
 | Walking skeleton | The thinnest version of the whole system that runs end to end, built first so every later feature hangs on a working chain |
