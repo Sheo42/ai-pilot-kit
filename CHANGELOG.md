@@ -137,10 +137,13 @@
     `docs/architecture/parts.md`, which starts with the kit's own document
     and CI parts; `scripts/ci/touched.py` draws the diagram top to bottom
     for a phone, with a plain line above it for a screen that draws no
-    Mermaid. The PR author pastes it into the description, the PR reviewer
-    draws it again below the merge summary, CI writes it to the run
-    summary (`docs.yml` now fetches two commits) and checks the table. A
-    project that copied an earlier version adds the file and its rows.
+    Mermaid (GitHub's phone app does not). A new workflow,
+    `.github/workflows/touched.yml`, writes it into the pull request
+    description between two markers on each push, so no session spends
+    tokens on it; it is the only job allowed to change pull requests, and
+    it does not run for a pull request from a fork. `docs.yml` checks the
+    table. A project that copied an earlier version adds the file, its
+    rows and the workflow.
 
 ## 0.1.0 (2026-11-24)
 

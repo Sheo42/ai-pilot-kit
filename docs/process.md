@@ -204,8 +204,9 @@ paraphrase may follow it, never replace it.
 
 Every PR description has:
 1. What it covers: requirement, AC, ADR and to-do IDs.
-2. What was done, with links; tests added; the "Architecture touched"
-   diagram (`scripts/ci/touched.py`), which colours the parts it changes.
+2. What was done, with links; tests added. CI adds the "Architecture
+   touched" diagram, which colours the parts it changes
+   (`.github/workflows/touched.yml`); keep its markers when editing.
 3. Assumptions made (dated) and open questions, numbered, each with a
    suggested answer.
 4. The reviews run and their verdicts; the merge summary.

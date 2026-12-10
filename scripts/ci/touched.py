@@ -17,24 +17,35 @@ files of each part, folded.
 Past MAX_PARTS parts, only the touched parts and their direct neighbours are
 drawn, so a big system still fits a phone screen.
 
-The PR author pastes the output into the PR description; the PR reviewer
-draws it again on the commit it reviews, below the merge summary. CI writes
-it to the run summary (scripts/ci/check-docs.sh). With --check, only the
-table is checked: a part named twice, a part with no path, a "Uses" naming
-no part.
+CI draws it, so no session spends tokens on it: on each push to a pull
+request, .github/workflows/touched.yml runs this script with --update-pr,
+which writes the diagram into the pull request description between two
+markers (START and END), in place of the one there, or at the end the
+first time. The rest of the description is left as it is; a session that
+rewrites the description keeps the markers and what is between them. A
+person can still run the script by hand to see the diagram before pushing.
+CI checks the table (scripts/ci/check-docs.sh). With
+--check, only the table is checked: a part named twice, a part with no
+path, a "Uses" naming no part.
 
-Usage: python3 scripts/ci/touched.py [repository root] [--base REF | --files FILE | --check]
+Usage: python3 scripts/ci/touched.py [repository root] [--base REF | --files FILE | --check] [--update-pr]
   --base REF   changed files from `git diff REF...HEAD` (default: origin/main)
   --files FILE changed files, one per line; "-" reads them from the standard input
   --check      check the table only
-Exit code 0, 1 when --check finds an error or git fails, 2 on a usage error.
-Standard library only.
+  --update-pr  write the diagram into the pull request description, from a
+               GitHub Actions job (GITHUB_TOKEN, GITHUB_REPOSITORY,
+               GITHUB_EVENT_PATH, GITHUB_API_URL) instead of printing it
+Exit code 0, 1 when --check finds an error, git fails or the update fails,
+2 on a usage error. Standard library only.
 """
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import subprocess
+import urllib.request
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,6 +57,8 @@ HEADER = ("Part", "Paths", "Uses")
 NONE = {"", "—", "-", "none"}
 MAX_PARTS = 30
 FILES_SHOWN = 20  # per part, in the folded list
+START = "<!-- architecture-touched: start. Written by CI (scripts/ci/touched.py) on each push; keep these markers -->"
+END = "<!-- architecture-touched: end -->"
 CLASSES = [
     "classDef touched fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#000",
     "classDef other fill:#eceff1,stroke:#90a4ae,color:#555",
@@ -225,6 +238,37 @@ def changed_files(root: Path, base: str) -> list[str]:
     return [line for line in result.stdout.splitlines() if line]
 
 
+def splice(body: str, section: str) -> str:
+    """The description with the section between the markers: replaced when they are
+    there, added at the end the first time."""
+    block = f"{START}\n{section.rstrip()}\n{END}"
+    start, end = body.find(START), body.find(END)
+    if start != -1 and end > start:
+        return body[:start] + block + body[end + len(END):]
+    return f"{body.rstrip()}\n\n{block}\n" if body.strip() else f"{block}\n"
+
+
+def update_pr(section: str, env: dict[str, str] = os.environ) -> None:  # type: ignore[assignment]
+    """Write the section into the description of the pull request of this Actions run."""
+    event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    number = event["pull_request"]["number"]
+    url = f"{env.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{env['GITHUB_REPOSITORY']}/pulls/{number}"
+    headers = {
+        "Authorization": f"Bearer {env['GITHUB_TOKEN']}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
+        body = json.load(response).get("body") or ""  # read just before writing: the latest text
+    new = splice(body, section)
+    if new == body:
+        return
+    data = json.dumps({"body": new}).encode()
+    request = urllib.request.Request(url, data=data, method="PATCH", headers={**headers, "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=30):
+        pass
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     options: dict[str, str] = {}
@@ -236,10 +280,11 @@ def main(argv: list[str]) -> int:
                 return 2
             options[flag] = args[index + 1]
             del args[index : index + 2]
-    check = "--check" in args
-    if check:
-        args.remove("--check")
-    if len(args) > 1 or (check and options) or len(options) > 1:
+    check, update = "--check" in args, "--update-pr" in args
+    for flag in ("--check", "--update-pr"):
+        if flag in args:
+            args.remove(flag)
+    if len(args) > 1 or (check and (options or update)) or len(options) > 1:
         print(__doc__.split("Usage:")[1].split("Exit")[0].rstrip(), file=sys.stderr)
         return 2
     root = Path(args[0]) if args else Path(".")
@@ -260,7 +305,15 @@ def main(argv: list[str]) -> int:
             return 1
     for error in errors:
         print(f"warning: {error}", file=sys.stderr)
-    sys.stdout.write(render(parts, files))
+    section = render(parts, files)
+    if not update:
+        sys.stdout.write(section)
+        return 0
+    try:
+        update_pr(section)
+    except (KeyError, OSError, ValueError) as error:  # urllib's HTTPError is an OSError
+        print(f"could not update the pull request description: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

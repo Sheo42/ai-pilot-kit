@@ -17,7 +17,7 @@ alphabetically within each section.
 | AC | Acceptance criterion: one testable Given / When / Then condition of a requirement |
 | ADR | Architecture Decision Record: a short document recording one decision, its options and consequences |
 | AI pilot kit | The template repository this project started from: the rules, roles, templates and checks of the method. `KIT_VERSION` says which version; general improvements go back to it (`docs/process.md`, "The kit") |
-| Architecture touched, part | The diagram in each pull request of the parts of the system (modules, services, document sets) with the ones it changes in orange; the parts and their folders are listed in `docs/architecture/parts.md` and the diagram is made by `scripts/ci/touched.py` |
+| Architecture touched, part | The diagram in each pull request of the parts of the system (modules, services, document sets) with the ones it changes in orange; the parts and their folders are listed in `docs/architecture/parts.md` and CI writes the diagram into the pull request description with `scripts/ci/touched.py` |
 | Bug, bug priority | A to-do row with the category `Bug`; its priority comes from impact × likelihood: P1 blocks a user journey or breaks security, P2 has a workaround, P3 is cosmetic |
 | CI queue | Full CI runs take turns on a single runner, in an order the coordinator writes in one issue (the owner can change it); a run that must wait cancels itself and is started again when its turn comes |
 | Claim test | A check that compares what a document says with what the code does, so the two cannot drift apart |

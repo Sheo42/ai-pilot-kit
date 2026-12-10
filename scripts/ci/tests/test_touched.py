@@ -144,3 +144,48 @@ def test_base_reads_the_branch_changes_from_git(tmp_path: Path, capsys: pytest.C
 def test_usage_errors() -> None:
     assert touched.main(["--base"]) == 2
     assert touched.main(["--check", "--base", "main"]) == 2
+    assert touched.main(["--check", "--update-pr"]) == 2
+
+
+def test_splice_adds_then_replaces_the_section() -> None:
+    first = touched.splice("What it does.\n", "## Architecture touched\n\nOne\n")
+    assert first == f"What it does.\n\n{touched.START}\n## Architecture touched\n\nOne\n{touched.END}\n"
+    edited = first + "\nMerge summary added later.\n"
+    second = touched.splice(edited, "## Architecture touched\n\nTwo\n")
+    assert "One" not in second and "Two" in second
+    assert second.endswith("\nMerge summary added later.\n")  # the rest is left as it is
+    assert touched.splice("", "S") == f"{touched.START}\nS\n{touched.END}\n"
+
+
+def test_update_pr_reads_then_patches_the_description(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    event = tmp_path / "event.json"
+    event.write_text('{"pull_request": {"number": 7}}', encoding="utf-8")
+    env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t", "GITHUB_API_URL": "https://api.test"}
+    calls: list[tuple[str, str, bytes | None]] = []
+
+    class Response:
+        def __init__(self, body: bytes) -> None:
+            self.body = body
+
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self, *args: object) -> bytes:
+            return self.body
+
+    def urlopen(request: touched.urllib.request.Request, timeout: int) -> Response:
+        calls.append((request.get_method(), request.full_url, request.data))
+        return Response(b'{"body": "Text"}')
+
+    monkeypatch.setattr(touched.urllib.request, "urlopen", urlopen)
+    touched.update_pr("## Architecture touched\n", env)
+    assert [(method, url) for method, url, _ in calls] == [
+        ("GET", "https://api.test/repos/o/r/pulls/7"),
+        ("PATCH", "https://api.test/repos/o/r/pulls/7"),
+    ]
+    assert touched.START in touched.json.loads(calls[1][2])["body"]
