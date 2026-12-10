@@ -130,6 +130,20 @@
     older free-text lines once (`backfill`) and totals per role, model and
     month (`report`) (`.claude/agents/chronicler.md`; `docs/coordinator.md`,
     section 9, item 2; from the first project, kit issue #28).
+23. "Architecture touched": every pull request shows, as a Mermaid
+    diagram, the parts of the system it changes, in orange, with their
+    number of files, and the changed files no part claims, in red. The
+    architect lists the parts, their folders (globs) and what each uses in
+    `docs/architecture/parts.md`, which starts with the kit's own document
+    and CI parts; `scripts/ci/touched.py` draws the diagram top to bottom
+    for a phone, with a plain line above it for a screen that draws no
+    Mermaid (GitHub's phone app does not). A new workflow,
+    `.github/workflows/touched.yml`, writes it into the pull request
+    description between two markers on each push, so no session spends
+    tokens on it; it is the only job allowed to change pull requests, and
+    it does not run for a pull request from a fork. `docs.yml` checks the
+    table. A project that copied an earlier version adds the file, its
+    rows and the workflow.
 
 ## 0.1.0 (2026-11-24)
 

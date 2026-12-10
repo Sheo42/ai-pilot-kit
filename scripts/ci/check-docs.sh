@@ -21,3 +21,4 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
 fi
 python3 scripts/ci/check_docs.py .
 python3 scripts/ci/trace.py . --check
+python3 scripts/ci/touched.py . --check
