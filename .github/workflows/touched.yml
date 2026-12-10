@@ -4,7 +4,8 @@
 # spends tokens drawing or pasting it (scripts/ci/touched.py). Runs in the
 # kit too. Its own job and token, because it is the only one that writes:
 # it may change pull requests and nothing else. A pull request from a fork
-# gets a read-only token, so the job does not run for one.
+# gets a read-only token, so the job does not run for one; nor for one from
+# Dependabot, whose token is read-only too.
 # Runner as in docs.yml: CI_RUNS_ON, or GitHub's hosted runners when unset.
 name: touched
 on:
@@ -16,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   touched:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 5
     permissions:
