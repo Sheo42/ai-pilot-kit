@@ -28,8 +28,8 @@ architect adds the product's parts (for example `Web app` with
 | Part | Paths | Uses |
 |---|---|---|
 | Team roles | `CLAUDE.md`, `.claude/**` | Process |
-| Process | `docs/process.md`, `docs/coordinator.md`, `docs/method/**`, `docs/templates/**` | — |
+| Process | `docs/process.md`, `docs/coordinator.md`, `docs/method/**`, `docs/templates/**`, `KIT_VERSION` | — |
 | Requirements | `docs/requirements/**`, `docs/use-cases.md`, `docs/project-definition.md` | — |
 | Architecture | `docs/architecture/**`, `docs/adr/**`, `docs/interfaces/**` | Requirements |
 | Project records | `docs/**`, `*.md` | — |
-| CI checks | `.github/**`, `scripts/ci/**`, `.markdownlint-cli2.jsonc` | Requirements |
+| CI checks | `.github/**`, `scripts/ci/**`, `.markdownlint-cli2.jsonc`, `.gitignore` | Requirements |

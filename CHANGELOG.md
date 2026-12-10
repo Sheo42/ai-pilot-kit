@@ -155,6 +155,10 @@
     Dependabot pull requests, whose token is read-only. A project that
     copied item 23 takes the new `touched.py`, its tests, `links.py`'s
     `drawn()` and the workflow's `if`.
+25. The base rows of `docs/architecture/parts.md` claim `KIT_VERSION`
+    (Process) and `.gitignore` (CI checks), which every project has, so
+    they no longer show red (from a project's answer on its sync issue). A
+    project adds the two paths to its own rows.
 
 ## 0.1.0 (2026-11-24)
 
