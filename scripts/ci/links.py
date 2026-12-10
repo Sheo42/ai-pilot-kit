@@ -144,15 +144,16 @@ class Diagram:
         return out + ["```"]
 
 
-def drawn(diagram: Diagram) -> list[str]:
-    """The Mermaid block, or one sentence when GitHub would show an error box instead."""
+def drawn(diagram: Diagram, hint: str = "draw a part of it with `scripts/ci/links.py --only`") -> list[str]:
+    """The Mermaid block, or one sentence, ending with `hint`, when GitHub would show an
+    error box instead."""
     block = diagram.render()
     size = len("\n".join(block[1:-1]))
     if size <= MAX_TEXT and len(diagram.edges) <= MAX_EDGES:
         return block
     return [
         f"Too big to draw: {size:,} characters and {len(diagram.edges):,} links, past Mermaid's "
-        f"{MAX_TEXT:,} and {MAX_EDGES:,}. Draw a part of it with `scripts/ci/links.py --only`."
+        f"{MAX_TEXT:,} and {MAX_EDGES:,}: {hint}."
     ]
 
 

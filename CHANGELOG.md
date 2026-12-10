@@ -144,6 +144,17 @@
     it does not run for a pull request from a fork. `docs.yml` checks the
     table. A project that copied an earlier version adds the file, its
     rows and the workflow.
+24. "Architecture touched" fixes, from the first project's port (kit
+    issue #31): markers broken by an edit (one missing, out of order,
+    pasted twice) are removed and one block is added at the end, so text
+    written by hand is never lost and the description does not grow at
+    each push; two part names drawn as one box ("Front end", "Front-end")
+    fail the table check; the token is sent over https only; "too big to
+    draw" names the parts table, not an option `touched.py` lacks; the
+    kit's own parts table must exist and have parts; `touched.yml` skips
+    Dependabot pull requests, whose token is read-only. A project that
+    copied item 23 takes the new `touched.py`, its tests, `links.py`'s
+    `drawn()` and the workflow's `if`.
 
 ## 0.1.0 (2026-11-24)
 

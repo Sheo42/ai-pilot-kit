@@ -119,7 +119,7 @@ def test_a_diagram_too_big_is_named_not_drawn(repo: Path, monkeypatch: pytest.Mo
     monkeypatch.setattr(links, "MAX_EDGES", 0)
     assert links.drawn(diagram) == [
         "Too big to draw: " + f"{len(chr(10).join(diagram.render()[1:-1])):,}"
-        + " characters and 1 links, past Mermaid's 50,000 and 0. Draw a part of it with `scripts/ci/links.py --only`."
+        + " characters and 1 links, past Mermaid's 50,000 and 0: draw a part of it with `scripts/ci/links.py --only`."
     ]
     monkeypatch.setattr(links, "MAX_EDGES", 500)
     monkeypatch.setattr(links, "MAX_TEXT", 10)

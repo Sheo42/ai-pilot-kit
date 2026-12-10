@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import links
 import touched
 
 PARTS = (
@@ -86,7 +87,9 @@ def test_render_without_parts_or_files(tmp_path: Path, parts: list[touched.Part]
     assert "No file changed." in touched.render(parts, [])
 
 
-def test_big_system_draws_touched_parts_and_neighbours(monkeypatch: pytest.MonkeyPatch, parts: list[touched.Part]) -> None:
+def test_big_system_draws_touched_parts_and_neighbours(
+    monkeypatch: pytest.MonkeyPatch, parts: list[touched.Part]
+) -> None:
     monkeypatch.setattr(touched, "MAX_PARTS", 3)
     out = touched.render(parts, ["api/routes.py"])
     assert "part_API[" in out and "part_Web_app[" in out and "part_Database[" in out
@@ -110,20 +113,22 @@ def test_check_reports_bad_rows(tmp_path: Path) -> None:
 
 def test_check_reports_a_file_without_the_table(tmp_path: Path) -> None:
     write(tmp_path, "docs/architecture/parts.md", "# Parts\n\nNo table.\n")
-    assert touched.read_parts(tmp_path)[1] == ["docs/architecture/parts.md: no table with the columns Part, Paths, Uses"]
+    expected = "docs/architecture/parts.md: no table with the columns Part, Paths, Uses"
+    assert touched.read_parts(tmp_path)[1] == [expected]
 
 
 def test_no_parts_file_passes_the_check(tmp_path: Path) -> None:
     assert touched.main([str(tmp_path), "--check"]) == 0
 
 
-def test_the_kit_table_is_valid() -> None:
+def test_the_project_table_is_valid() -> None:
     root = Path(__file__).resolve().parents[3]
-    assert touched.read_parts(root)[1] == []
+    parts, errors = touched.read_parts(root)
+    assert errors == [] and parts, "docs/architecture/parts.md is missing or has no parts"
 
 
 def git(root: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)  # noqa: S603, S607
 
 
 def test_base_reads_the_branch_changes_from_git(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -157,19 +162,56 @@ def test_splice_adds_then_replaces_the_section() -> None:
     assert touched.splice("", "S") == f"{touched.START}\nS\n{touched.END}\n"
 
 
-def test_update_pr_reads_then_patches_the_description(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.mark.parametrize(
+    "broken",
+    [
+        "{S}\nold diagram\nHandoff note.\n",  # END deleted by an edit
+        "Text.\n{E}\nQuoted old block.\n{S}\nold\n",  # END before START
+        "{S}\nold\n{E}\nHandoff note.\n{S}\nold\n{E}\n",  # the block pasted twice
+    ],
+)
+def test_splice_repairs_broken_markers_without_losing_text(broken: str) -> None:
+    body = broken.replace("{S}", touched.START).replace("{E}", touched.END)
+    once = touched.splice(body, "New")
+    twice = touched.splice(once + "Added after.\n", "Newer")
+    for text in ("Handoff note.", "Quoted old block.", "Text."):
+        assert (text in body) == (text in twice)  # nothing written by hand is lost
+    assert once.count(touched.START) == once.count(touched.END) == 1
+    assert twice.count(touched.START) == twice.count(touched.END) == 1  # no growth at each push
+    assert "Newer" in twice and "New\n" not in twice and twice.endswith("Added after.\n")
+
+
+def test_check_reports_parts_drawn_in_one_box(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        "docs/architecture/parts.md",
+        "| Part | Paths | Uses |\n|---|---|---|\n| Front end | `a/**` | — |\n| Front-end | `b/**` | — |\n",
+    )
+    errors = touched.read_parts(tmp_path)[1]
+    assert errors == ["docs/architecture/parts.md:4: part Front-end would be drawn in the box of Front end"]
+
+
+def test_too_big_names_the_parts_table(monkeypatch: pytest.MonkeyPatch, parts: list[touched.Part]) -> None:
+    monkeypatch.setattr(links, "MAX_EDGES", 0)
+    assert "fewer parts or fewer arrows in `docs/architecture/parts.md`" in touched.render(parts, ["web/a.ts"])
+
+
+def test_update_pr_reads_then_patches_the_description(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     event = tmp_path / "event.json"
     event.write_text('{"pull_request": {"number": 7}}', encoding="utf-8")
-    env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t", "GITHUB_API_URL": "https://api.test"}
+    env = {
+        "GITHUB_EVENT_PATH": str(event),
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_TOKEN": "t",
+        "GITHUB_API_URL": "https://api.test",
+    }
     calls: list[tuple[str, str, bytes | None]] = []
 
     class Response:
         def __init__(self, body: bytes) -> None:
             self.body = body
 
-        def __enter__(self) -> "Response":
+        def __enter__(self) -> Response:
             return self
 
         def __exit__(self, *args: object) -> None:
@@ -189,3 +231,11 @@ def test_update_pr_reads_then_patches_the_description(
         ("PATCH", "https://api.test/repos/o/r/pulls/7"),
     ]
     assert touched.START in touched.json.loads(calls[1][2])["body"]
+
+
+def test_update_pr_sends_the_token_over_https_only(tmp_path: Path) -> None:
+    event = tmp_path / "event.json"
+    event.write_text('{"pull_request": {"number": 7}}', encoding="utf-8")
+    env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t"}
+    with pytest.raises(ValueError, match="https"):
+        touched.update_pr("S", {**env, "GITHUB_API_URL": "http://api.test"})
