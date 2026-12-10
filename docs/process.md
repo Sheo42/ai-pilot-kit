@@ -204,7 +204,8 @@ paraphrase may follow it, never replace it.
 
 Every PR description has:
 1. What it covers: requirement, AC, ADR and to-do IDs.
-2. What was done, with links; tests added.
+2. What was done, with links; tests added; the "Architecture touched"
+   diagram (`scripts/ci/touched.py`), which colours the parts it changes.
 3. Assumptions made (dated) and open questions, numbered, each with a
    suggested answer.
 4. The reviews run and their verdicts; the merge summary.
@@ -348,7 +349,7 @@ docs/glossary.md              every term, in plain words
 docs/requirements/            one file per module, plain names; README = conventions
 docs/use-cases.md             use cases UC-NN, one per key journey
 docs/adr/                     decisions and their index
-docs/architecture/            system and software views
+docs/architecture/            system and software views; parts.md maps folders to parts
 docs/interfaces/              versioned interface specs
 docs/traceability.md          how the requirements ↔ tests matrix is generated
 docs/reviews/                 independent challenges, code reviews and answers

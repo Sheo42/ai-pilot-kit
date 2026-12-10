@@ -47,8 +47,11 @@ touches, closes and adds, with their priority; a new P1 left open is
 question with a suggested answer. When the PR adds or changes a use case,
 a requirement's links or a `Blocked by`, add below the summary the diagrams
 of what it touches: `python3 scripts/ci/links.py --only <UC-NN,MODULE,TODO>`
-(`docs/traceability.md`, "Diagrams of the links"); they do not count in the
-10 lines.
+(`docs/traceability.md`, "Diagrams of the links"). On every PR, add the
+diagram of the parts of the architecture it touches, drawn on the commit
+you reviewed: `python3 scripts/ci/touched.py --base origin/main`
+(`docs/architecture/parts.md`); a red "in no part" box is a Should fix
+for the architect's table. Diagrams do not count in the 10 lines.
 
 ## Boundaries
 

@@ -99,16 +99,21 @@ def req_state(trace: Trace, req_id: str) -> str:
 
 
 class Diagram:
-    """One `flowchart LR` block: nodes declared once, edges in the order given."""
+    """One `flowchart` block: nodes declared once, edges in the order given.
 
-    def __init__(self) -> None:
+    The classes are `classDef` lines; a node's state names one of them."""
+
+    def __init__(self, classes: list[str] | None = None, direction: str = "LR") -> None:
+        self.classes = CLASSES if classes is None else classes
+        self.direction = direction
         self.nodes: dict[str, tuple[str, str, str]] = {}  # id -> (label, shape, class)
         self.idents: dict[str, str] = {}  # name -> id
         self.edges: list[str] = []
 
-    def node(self, name: str, text: str, state: str = "other", shape: str = "box") -> str:
+    def node(self, name: str, text: str, state: str = "other", shape: str = "box", signed: bool = True) -> str:
         """The node of a name, declared the first time. Two names that give the same
-        ID (`a-b.ts` and `a_b.ts`) get two boxes: the second ID takes a number."""
+        ID (`a-b.ts` and `a_b.ts`) get two boxes: the second ID takes a number.
+        Unless `signed` is false, the label starts with its state's coverage sign."""
         if name in self.idents:
             return self.idents[name]
         ident = base = node_id(name)
@@ -116,7 +121,7 @@ class Diagram:
         while ident in self.nodes:
             number += 1
             ident = f"{base}_{number}"
-        sign = SIGN.get(state)
+        sign = SIGN.get(state) if signed else None
         self.nodes[ident] = (f"{sign} {text}" if sign else text, shape, state)
         self.idents[name] = ident
         return ident
@@ -127,15 +132,15 @@ class Diagram:
             self.edges.append(line)
 
     def render(self) -> list[str]:
-        out = ["```mermaid", "flowchart LR"]
+        out = ["```mermaid", f"flowchart {self.direction}"]
         for ident, (text, shape, _) in self.nodes.items():
             out.append(f'  {ident}(["{text}"])' if shape == "round" else f'  {ident}["{text}"]')
         out += self.edges
-        for state in ("covered", "partial", "missing", "other"):
+        for state in [line.split()[1] for line in self.classes]:
             members = [ident for ident, (_, _, s) in self.nodes.items() if s == state]
             if members:
                 out.append(f"  class {','.join(members)} {state}")
-        out += [f"  {line}" for line in CLASSES]
+        out += [f"  {line}" for line in self.classes]
         return out + ["```"]
 
 

@@ -1,0 +1,146 @@
+"""Tests of the "Architecture touched" diagram (scripts/ci/touched.py)."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import touched
+
+PARTS = (
+    "# Parts\n\nSome words.\n\n| Part | Paths | Uses |\n|---|---|---|\n"
+    "| Web app | `web/**` | API |\n"
+    "| API | `api/**`, `api/openapi.yaml` | Database |\n"
+    "| Database | `api/db/**`, `migrations/` | — |\n"
+    "| Documents | `docs/**`, `*.md` | — |\n"
+    "\n| Part | Paths | Uses |\n|---|---|---|\n| Not read | `x/**` | — |\n"
+)
+
+
+def write(root: Path, rel: str, text: str) -> None:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+@pytest.fixture
+def parts(tmp_path: Path) -> list[touched.Part]:
+    write(tmp_path, "docs/architecture/parts.md", PARTS)
+    found, errors = touched.read_parts(tmp_path)
+    assert errors == []
+    return found
+
+
+def test_reads_the_first_parts_table_only(parts: list[touched.Part]) -> None:
+    assert [part.name for part in parts] == ["Web app", "API", "Database", "Documents"]
+    assert parts[1].paths == ["api/**", "api/openapi.yaml"]
+    assert parts[0].uses == ["API"] and parts[2].uses == []
+
+
+@pytest.mark.parametrize(
+    ("pattern", "path", "matches"),
+    [
+        ("web/**", "web/src/app.ts", True),
+        ("web/**", "website/app.ts", False),
+        ("*.md", "README.md", True),
+        ("*.md", "docs/README.md", False),
+        ("docs/**/*.md", "docs/a.md", True),
+        ("docs/**/*.md", "docs/a/b/c.md", True),
+        ("migrations/", "migrations/0001_init.sql", True),
+        ("api/v?.yaml", "api/v1.yaml", True),
+        ("api/v?.yaml", "api/v10.yaml", False),
+        ("a+b/[x].py", "a+b/[x].py", True),  # regex signs are plain characters
+    ],
+)
+def test_glob(pattern: str, path: str, matches: bool) -> None:
+    assert bool(touched.glob_regex(pattern).fullmatch(path)) is matches
+
+
+def test_the_longest_pattern_wins(parts: list[touched.Part]) -> None:
+    assert touched.owner(parts, "api/db/schema.sql").name == "Database"
+    assert touched.owner(parts, "api/routes.py").name == "API"
+    assert touched.owner(parts, "spikes/try.py") is None
+
+
+def test_render_colours_touched_parts_and_lists_orphans(parts: list[touched.Part]) -> None:
+    out = touched.render(parts, ["api/routes.py", "api/db/schema.sql", "api/routes.py", "spikes/try.py"])
+    assert "Touched: API (1 file), Database (1 file); in no part: 1 file." in out
+    assert "flowchart TB" in out
+    assert 'part_API["✎ API · 1 file"]' in out
+    assert 'part_Web_app["Web app"]' in out  # untouched, no sign
+    assert "part_Web_app --> part_API" in out and "part_API --> part_Database" in out
+    assert 'no_part["✘ In no part · 1 file"]' in out
+    assert "class part_API,part_Database touched" in out
+    assert "class no_part missing" in out
+    assert "- **In no part**: `spikes/try.py`" in out
+    assert "Not read" not in out
+
+
+def test_render_without_parts_or_files(tmp_path: Path, parts: list[touched.Part]) -> None:
+    assert "No parts yet" in touched.render([], ["a.py"])
+    assert "No file changed." in touched.render(parts, [])
+
+
+def test_big_system_draws_touched_parts_and_neighbours(monkeypatch: pytest.MonkeyPatch, parts: list[touched.Part]) -> None:
+    monkeypatch.setattr(touched, "MAX_PARTS", 3)
+    out = touched.render(parts, ["api/routes.py"])
+    assert "part_API[" in out and "part_Web_app[" in out and "part_Database[" in out
+    assert "part_Documents[" not in out
+
+
+def test_check_reports_bad_rows(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        "docs/architecture/parts.md",
+        "| Part | Paths | Uses |\n|---|---|---|\n| A | `a/**` | B, A |\n| A | a/** | — |\n| | `c/**` | — |\n",
+    )
+    _, errors = touched.read_parts(tmp_path)
+    assert any("uses B, which is no part" in e for e in errors)
+    assert any("uses itself" in e for e in errors)
+    assert any("part A is named twice" in e for e in errors)
+    assert any("part A has no path" in e for e in errors)
+    assert any("a row with no part name" in e for e in errors)
+    assert touched.main([str(tmp_path), "--check"]) == 1
+
+
+def test_check_reports_a_file_without_the_table(tmp_path: Path) -> None:
+    write(tmp_path, "docs/architecture/parts.md", "# Parts\n\nNo table.\n")
+    assert touched.read_parts(tmp_path)[1] == ["docs/architecture/parts.md: no table with the columns Part, Paths, Uses"]
+
+
+def test_no_parts_file_passes_the_check(tmp_path: Path) -> None:
+    assert touched.main([str(tmp_path), "--check"]) == 0
+
+
+def test_the_kit_table_is_valid() -> None:
+    root = Path(__file__).resolve().parents[3]
+    assert touched.read_parts(root)[1] == []
+
+
+def git(root: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
+def test_base_reads_the_branch_changes_from_git(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(tmp_path, "docs/architecture/parts.md", PARTS)
+    write(tmp_path, "api/old.py", "x\n")
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
+    git(tmp_path, "checkout", "-qb", "work")
+    (tmp_path / "web").mkdir()
+    git(tmp_path, "mv", "api/old.py", "web/new.py")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "move")
+    assert touched.main([str(tmp_path), "--base", "main"]) == 0
+    assert "Touched: Web app (1 file), API (1 file)." in capsys.readouterr().out  # a move touches both ends
+    assert touched.main([str(tmp_path), "--base", "no-such-ref"]) == 1
+
+
+def test_usage_errors() -> None:
+    assert touched.main(["--base"]) == 2
+    assert touched.main(["--check", "--base", "main"]) == 2

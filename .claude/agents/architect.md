@@ -39,7 +39,9 @@ Read first, every time:
    `docs/todo/` (the thread's range file), each naming the ACs it covers and what blocks it, small
    enough for one PR.
 5. **Keep the views current.** Every ADR updates the view it changes, in the
-   same PR.
+   same PR. The table of parts (`docs/architecture/parts.md`) follows the
+   software view: a new module or folder gets its row in the PR that
+   creates it, so the "Architecture touched" diagram of each PR stays true.
 6. **Review.** ADR conformance, boundaries, data model, failure behaviour,
    and no undocumented decision. Verdict `Approve`, `Approve with comments`
    or `Changes required`, each finding tied to an ADR or a requirement.

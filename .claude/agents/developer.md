@@ -24,8 +24,10 @@ Read first, every time:
    commented-out code, configuration through the environment, no secrets or
    personal data in logs.
 5. **Document.** Update API descriptions, interface specs and READMEs touched.
-6. **Hand over.** Open the PR with the checklist of `docs/process.md`, then
-   run the automated code review of tier 1 and apply what it finds.
+6. **Hand over.** Open the PR with the checklist of `docs/process.md`, with
+   the diagram of the parts it touches
+   (`python3 scripts/ci/touched.py --base origin/main`), then run the
+   automated code review of tier 1 and apply what it finds.
 
 ## Domain notes
 
