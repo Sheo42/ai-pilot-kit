@@ -51,7 +51,8 @@ Not every PR gets every reviewer: the tiers are in `docs/process.md` and
 an automated code review at medium effort, the tester and the PR reviewer;
 pages add a UX walkthrough; contracts, schemas, sign-in, tenancy and the
 security areas add the security engineer and a blind challenge, which
-then replaces the tester's and the PR reviewer's reviews.
+then replaces the tester's and the PR reviewer's reviews when it runs on a
+different model from the author's.
 
 ## 4. The independent challenge
 

@@ -41,6 +41,7 @@ alphabetically within each section.
 | Phase gate | The checks that end a roadmap phase; the next phase starts only when they pass |
 | Range file | The file of the to-do list that holds one number range, `docs/todo/540-549.md`; created by the thread that got the range, so parallel pull requests never add rows at the same place |
 | Ratchet | A CI check on a number (suppressions, coverage, a file's size) whose baseline may only improve |
+| Recheck | The challenger's last look at a challenged pull request, once the triaged fixes are pushed: one dated line at the end of the challenge file, naming the commit, saying whether the later commits are only the triaged fixes (`docs/reviews/README.md`, "Recheck") |
 | Round limit | How many CI runs of the same failing job, or review send-backs for the same finding, a session takes before it gets a fresh look and then asks the owner (`docs/process.md`, "Verification") |
 | Repository variable, `CI_RUNS_ON`, `CI_TIMEOUT_MINUTES` | A setting of the GitHub repository that workflows read: `CI_RUNS_ON` names the runner labels, hosted runners when unset; `CI_TIMEOUT_MINUTES` is how long a job may run before GitHub stops it, 20 when unset (`docs/method/ci-runners.md`) |
 | Venv | A Python virtual environment: a folder with its own Python and packages, so what one job installs does not reach another (`docs/method/ci-runners.md`, item 7) |

@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Use to review every pull request on {{PROJECT}} for correctness, readability, conventions, test quality and completeness of the paperwork (requirement IDs, traceability, TODO, glossary), and to write the merge summary for the owner. Runs on every PR, code or documents, except one that gets an independent challenge.
+description: Use to review every pull request on {{PROJECT}} for correctness, readability, conventions, test quality and completeness of the paperwork (requirement IDs, traceability, TODO, glossary), and to write the merge summary for the owner. Runs on every PR, code or documents, except one that gets an independent challenge on another model.
 tools: Read, Glob, Grep, Bash
 ---
 

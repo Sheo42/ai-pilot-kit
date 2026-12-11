@@ -22,7 +22,7 @@ Work is done through seven roles, defined in `.claude/agents/`:
 | Test cases, verifying a PR, coverage, defects, release check | `tester` |
 | Implementing a to-do item or fixing a defect | `developer` |
 | Attacking a design or PR touching {{SECURITY_AREAS}}; threat models | `security-engineer` |
-| Reviewing a pull request that gets no independent challenge; writing its merge summary | `pr-reviewer` |
+| Reviewing a pull request that gets no independent challenge on another model; writing its merge summary | `pr-reviewer` |
 | Recording how the project is built, after a session or a process change | `chronicler` |
 
 Rules that apply to every role:

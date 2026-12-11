@@ -75,12 +75,12 @@ mistakes get the expensive review.
 | 1 | Documents only | PR reviewer. Merged directly, no merge batch: its CI run is already short |
 | 2 | Code | Automated code review at medium effort, run by the thread as its own agent (agent `code-review`), its full text kept in the PR (`docs/reviews/`), every finding fixed or answered; tester and PR reviewer |
 | 3 | A page or what a user sees | Row 2, plus the UX walkthrough with screenshots (phone, dark mode, one error, one refused role) and the browser journeys it touches |
-| 4 | Contracts and hard-to-undo changes: device or external protocol, database schema and migrations, sign-in and certificates, access control and tenancy, {{SECURITY_AREAS}} | The code review of row 2, plus the security engineer, plus a blind challenge (section 5) |
+| 4 | Contracts and hard-to-undo changes: device or external protocol, database schema and migrations, sign-in and certificates, access control and tenancy, {{SECURITY_AREAS}} | Row 2, plus the security engineer, plus a blind challenge (section 5), which replaces the tester and the PR reviewer when it runs on a different model |
 | 5 | A big decision: an architecture or security ADR, a new requirements module, a change to the roles or the process | A blind challenge (section 5) |
 
-A pull request that gets a blind challenge gets no tester or PR reviewer
-review: its thread writes the merge summary itself
-(`docs/process.md`, "Reviews, by tier").
+A pull request that gets a blind challenge on a different model from the
+author's gets no tester or PR reviewer review: its thread writes the merge
+summary itself (`docs/process.md`, "Reviews, by tier"; section 5, item 9).
 
 ## 5. Blind challenge
 

@@ -60,7 +60,7 @@ untested mutant in the critical modules, the chronicler's phase entry, and
 | Tier | Applies to | Reviews |
 |---|---|---|
 | 1 | Every code PR | Automated code review at medium effort, run by the thread as its own agent (recorded as agent `code-review`), findings applied before asking {{OWNER}}, its full text kept in the PR as `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (every finding by number, with its answer) so a later challenger can compare against it, and CI fails a code PR without it once the PR is marked ready (`scripts/ci/reviews.py`; drafts are not checked); tester and PR reviewer |
-| 2 | Contracts and hard-to-undo changes: interfaces, database schema, auth, access control, {{SECURITY_AREAS}} | The code review of tier 1, plus the security engineer, plus an independent challenge |
+| 2 | Contracts and hard-to-undo changes: interfaces, database schema, auth, access control, {{SECURITY_AREAS}} | Tier 1, plus the security engineer, plus an independent challenge, which replaces the tester and the PR reviewer when it runs on a different model (below) |
 | Docs | Requirements, ADRs, process | PR reviewer; architect when an ADR changes; independent challenge when listed below |
 
 **A challenge replaces the tester's and the PR reviewer's reviews.** A pull

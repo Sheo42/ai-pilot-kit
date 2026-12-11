@@ -218,7 +218,7 @@ def test_agent_records_round_trip_and_their_table(tmp_path: Path) -> None:
     assert list(usage.agent_records(journal)) == calls
     table = usage.agent_table(calls, ["architect", "tester"])
     first = table.index("| pr-reviewer | 2 | 1 | 2,000 k | not measured | — | — |")
-    assert first < table.index("| tester | 1 | 1 | 35 k | 0 | 2 | 1 |")
+    assert first < table.index("| tester | 1 | 1 | 35 k | 0 (1 timed) | 2 | 1 |")
     assert "| architect | 0 | 0 | 0 k | — | — | — |" in table
 
 
@@ -230,14 +230,15 @@ def test_agent_records_round_trip_and_their_table(tmp_path: Path) -> None:
         "<!-- agent-usage: role=builder agent=tester tokens=5 calls=0 -->",
         "<!-- agent-usage: role=builder agent=tester tokens=0.5M -->",
         "<!-- agent-usage: role=builder agent=tester tokens=5 findings=-1 -->",
+        "<!-- agent-usage: role=builder agent=tester -->",
     ],
 )
 def test_a_malformed_agent_record_is_skipped_with_a_warning(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], line: str
 ) -> None:
-    good = "<!-- agent-usage: role=builder agent=Explore tokens=5 -->"
+    good = "<!-- agent-usage: role=builder agent=feature-dev:code_reviewer tokens=5 -->"
     journal = _journal(tmp_path, {"2026-12-11-y": f"{line}\n{good}\n"})
-    assert [a.agent for a in usage.agent_records(journal)] == ["Explore"]
+    assert [a.agent for a in usage.agent_records(journal)] == ["feature-dev:code_reviewer"]
     assert "skipped" in capsys.readouterr().err
 
 
@@ -245,7 +246,7 @@ def test_report_counts_entries_without_agent_lines(tmp_path: Path) -> None:
     own = "<!-- usage: role=builder model=m read=1 written=0 output=1 input=0 source=session -->"
     journal = _journal(tmp_path, {"2026-12-01-a": own, "2026-12-02-b": own})
     text = usage.report(list(usage.entry_records(journal)), [], names=["tester"])
-    assert "2 entries with figures have no agent line" in text and "| tester | 0 |" in text
+    assert "2 entries with records of their own have no agent line" in text and "| tester | 0 |" in text
 
 
 def test_report_refuses_a_month_that_does_not_exist() -> None:
@@ -274,3 +275,20 @@ def test_report_for_one_month(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     out = capsys.readouterr().out
     assert out.startswith("Month 2026-12.")
     assert "| builder | 1 | 7.0 M |" in out and "| tester | 1 | 1 |" in out
+
+
+def test_blocking_counts_without_findings() -> None:
+    calls = [
+        usage.AgentRecord("2026-12-11", "e", "builder", "pr-reviewer", 1, findings=3),
+        usage.AgentRecord("2026-12-11", "f", "builder", "pr-reviewer", 1, blocking=1),
+    ]
+    assert "| 3 | 1 |" in usage.agent_table(calls)
+
+
+def test_report_names_records_with_an_unknown_role(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    odd = "<!-- usage: role=buider model=m read=5 written=0 output=1 input=0 source=session -->"
+    journal = _journal(tmp_path, {"2026-12-10-typo": f"**Usage.** x\n{odd}\n"})
+    backfill = tmp_path / "usage-backfill.csv"
+    usage.write_backfill([], backfill)
+    assert usage.main(["report", "--journal", str(journal), "--backfill", str(backfill)]) == 0
+    assert "2026-12-10-typo.md (buider)" in capsys.readouterr().out
