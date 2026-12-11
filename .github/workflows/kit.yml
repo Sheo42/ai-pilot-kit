@@ -6,6 +6,7 @@
 name: kit
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 permissions:
@@ -18,9 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2  # the merge commit and its parents: HEAD^1...HEAD is the pull request's change
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install pytest && python3 -m pytest -q scripts/ci/tests
+      # The kit follows its own process (KIT.md, rule 4): a code pull request
+      # carries its code review file, kept with the kit's own records.
+      - run: python3 scripts/ci/reviews.py . --base HEAD^1 --reviews kit/docs/reviews
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       - run: pip install actionlint-py==1.7.12.25 && actionlint  # the workflows are valid before a project gets them
       - run: npx --yes markdownlint-cli2@0.18.1  # settings in .markdownlint-cli2.jsonc

@@ -59,9 +59,23 @@ untested mutant in the critical modules, the chronicler's phase entry, and
 
 | Tier | Applies to | Reviews |
 |---|---|---|
-| 1 | Every code PR | Automated code review at medium effort in its own session, findings applied before asking {{OWNER}}, its full text kept in the PR as `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (every finding by number, with its answer) so a later challenger can compare against it; tester and PR reviewer |
-| 2 | Contracts and hard-to-undo changes: interfaces, database schema, auth, access control, {{SECURITY_AREAS}} | Tier 1, plus the security engineer, plus an independent challenge |
+| 1 | Every code PR | Automated code review at medium effort, run by the thread as its own agent (recorded as agent `code-review`), findings applied before asking {{OWNER}}, its full text kept in the PR as `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (every finding by number, with its answer) so a later challenger can compare against it, and CI fails a code PR without it once the PR is marked ready (`scripts/ci/reviews.py`; drafts are not checked); tester and PR reviewer |
+| 2 | Contracts and hard-to-undo changes: interfaces, database schema, auth, access control, {{SECURITY_AREAS}} | Tier 1, plus the security engineer, plus an independent challenge, which replaces the tester and the PR reviewer when it runs on a different model (below) |
 | Docs | Requirements, ADRs, process | PR reviewer; architect when an ADR changes; independent challenge when listed below |
+
+**A challenge replaces the tester's and the PR reviewer's reviews.** A pull
+request that gets an independent challenge on a different model from the
+author's, of any tier, is not reviewed by the tester or the PR reviewer; the
+challenger does their checks instead (its brief, `docs/reviews/README.md`).
+A challenge on the same model leaves both reviews in place. The code review, the security engineer, the
+architect on an ADR and the UX walkthrough still run where their tier says.
+The thread writes the merge summary itself, in the PR reviewer's format
+(`.claude/agents/pr-reviewer.md`, "Verdict and merge summary"). Why: in the
+first project, over 20 code pull requests, the challenge found every
+blocker, each after the code review had run, while the tester's and PR
+reviewer's reviews left no record to show what they added (decided
+2026-12-11; revisit at the next phase gate, with the findings each
+reviewing agent recorded, `.claude/agents/chronicler.md`, item 4).
 
 ## Independent challenge
 
@@ -84,8 +98,8 @@ each phase gate; whenever {{OWNER}} asks.
 5. The PR under challenge stays in draft until the triage is applied, so it
    cannot be merged before its fixes.
 6. Every review names the commit it reviewed; before the PR is marked
-   ready, the PR reviewer checks that later commits are only the triaged
-   fixes.
+   ready, a recheck by the challenger checks that later commits are only
+   the triaged fixes.
 7. A fix that relies on a platform setting (branch protection or rulesets,
    required checks, secret scanning, environments, anything a plan or tier
    gates) is checked as enforceable on the current plan before it goes into
@@ -120,8 +134,8 @@ team thinks about verification", claude.dev blog, 2026-11-16).
    skipped or slowed to pass, never deleted without {{OWNER}}.
 4. **A change that changes its judge says so**: one list of judge files (CI,
    test and lint settings, agents, skills, this process); a PR that changes
-   one lists them, and the PR reviewer reports any change that weakens a
-   check. Tests count too: deleted test files, added skip markers.
+   one lists them, and the PR reviewer (the challenger, on a challenged
+   PR) reports any change that weakens a check. Tests count too: deleted test files, added skip markers.
 5. **Property and differential tests** where an invariant, a round-trip or
    an old version to compare with exists (decoders, migrations);
    deterministic in CI. **Mutation tests** (does a test notice a wrong
@@ -180,13 +194,14 @@ red or conflicts goes back to its thread, and the next one takes its turn.
 Drafts run only the fast CI checks; the full run starts when the PR is
 marked ready for review.
 
-Two or three low-risk pull requests (reviewed, no protocol, schema, sign-in,
-tenancy or CI change, never a dependency bot's) can share one full run: a
-merge batch. A branch from the newest `main` merges each one's head, its
-pull request (not a draft) gets the full run while the members stay drafts,
-and the owner merges that one with a merge commit, which marks them all
-merged. A check before the merge fails when `main` or a member moved since
-the batch was built. Red: drop the member at fault, or merge them one by one.
+Two or three low-risk pull requests (reviewed, no protocol, schema,
+migration, sign-in, tenancy or CI change, never a dependency bot's) can
+share one full run: a merge batch. A branch from the newest `main` merges
+each one's head, its pull request (not a draft) gets the full run while
+the members stay drafts, and the owner merges that one with a merge
+commit, which marks them all merged. A check before the merge fails when
+`main` or a member moved since the batch was built. Red: drop the member at
+fault, or merge them one by one.
 
 With one runner, full CI runs take turns: a run that would run the heavy
 jobs while another is going cancels itself and is started again when its
@@ -303,13 +318,12 @@ likelihood: P1 when it blocks a user journey, loses or leaks data, or breaks
 security, in normal use (any use for security); P2 when the journey works
 with a workaround or wrong information, or a P1 impact in a rare case; P3
 for cosmetic bugs and other rare cases. The tester reports defects with
-this priority. Before merge, the PR reviewer lists in the merge summary the
-open bugs the PR touches, those it closes and those it adds; a PR does not
-merge leaving a new P1 open. A bug found by a PR's tests in code already on
-`main` is fixed in that PR, or the tests merge first and the fix is the
-next task, never left waiting in the unmerged PR. The open `Bug` rows are
-the bug list: the to-do view prints them first, under "Bugs" (`--bugs`
-prints them alone), and no other file repeats them.
+this priority. Before merge, the merge summary lists the open bugs the PR
+touches, those it closes and those it adds; a PR does not merge leaving a
+new P1 open. A bug found by a PR's tests in code already on `main` is fixed
+in that PR, or the tests merge first and the fix is the next task, never
+left waiting in the unmerged PR. The open `Bug` rows are the bug list: the
+to-do view prints them first, under "Bugs" (`--bugs` prints them alone), and no other file repeats them.
 
 ## Lessons
 

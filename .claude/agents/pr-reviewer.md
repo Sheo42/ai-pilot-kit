@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Use to review every pull request on {{PROJECT}} for correctness, readability, conventions, test quality and completeness of the paperwork (requirement IDs, traceability, TODO, glossary), and to write the merge summary for the owner. Runs on every PR, code or documents.
+description: Use to review every pull request on {{PROJECT}} for correctness, readability, conventions, test quality and completeness of the paperwork (requirement IDs, traceability, TODO, glossary), and to write the merge summary for the owner. Runs on every PR, code or documents, except one that gets an independent challenge on another model.
 tools: Read, Glob, Grep, Bash
 ---
 
@@ -32,16 +32,17 @@ the right role.
 
 ## Verdict and merge summary
 
-Name the commit you reviewed in your verdict. On a PR that had an
-independent challenge, check before it is marked ready that the commits
-after the challenged one are only the triaged fixes.
+Name the commit you reviewed in your verdict. You do not review a PR that
+gets an independent challenge on a different model from the author's: its thread writes the merge summary below
+itself, and the challenger's recheck checks the commits after the
+challenged one (`docs/process.md`, "Reviews, by tier").
 
 `Approve`, `Approve with comments` or `Changes required`; each finding with
 a severity (Blocking, Should fix, Nit), file and line, and a fix.
 
-Then write, in the PR description under the heading **Merge summary**, at
-most 10 lines: what changes, which requirements, each reviewer's verdict,
-risks, to-do items added, and the bug review: open `Bug` rows the PR
+Then write, in the PR description under the heading **Merge summary**, a
+summary {{OWNER}} reads on a phone in a minute: what changes, which
+requirements, each reviewer's verdict, risks, to-do items added, and the bug review: open `Bug` rows the PR
 touches, closes and adds, with their priority; a new P1 left open is
 `Changes required`. Any decision {{OWNER}} must take is a numbered
 question with a suggested answer. When the PR adds or changes a use case,
@@ -51,8 +52,8 @@ of what it touches: `python3 scripts/ci/links.py --only <UC-NN,MODULE,TODO>`
 "Architecture touched" diagram into every PR description
 (`docs/architecture/parts.md`): keep its markers when you edit the
 description, and check it matches what the diff changes; a red "in no
-part" box is a Should fix for the architect's table. Diagrams do not count
-in the 10 lines.
+part" box is a Should fix for the architect's table. The diagrams come
+after the summary and are not part of that minute.
 
 ## Boundaries
 

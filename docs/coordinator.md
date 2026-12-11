@@ -73,10 +73,14 @@ mistakes get the expensive review.
 | # | Pull request | Reviews before {{OWNER}} looks |
 |---|---|---|
 | 1 | Documents only | PR reviewer. Merged directly, no merge batch: its CI run is already short |
-| 2 | Code | Automated code review at medium effort in the thread, its full text kept in the PR (`docs/reviews/`), every finding fixed or answered; tester and PR reviewer |
+| 2 | Code | Automated code review at medium effort, run by the thread as its own agent (agent `code-review`), its full text kept in the PR (`docs/reviews/`), every finding fixed or answered; tester and PR reviewer |
 | 3 | A page or what a user sees | Row 2, plus the UX walkthrough with screenshots (phone, dark mode, one error, one refused role) and the browser journeys it touches |
-| 4 | Contracts and hard-to-undo changes: device or external protocol, database schema and migrations, sign-in and certificates, access control and tenancy, {{SECURITY_AREAS}} | Row 2, plus the security engineer, plus a blind challenge (section 5) |
+| 4 | Contracts and hard-to-undo changes: device or external protocol, database schema and migrations, sign-in and certificates, access control and tenancy, {{SECURITY_AREAS}} | Row 2, plus the security engineer, plus a blind challenge (section 5), which replaces the tester and the PR reviewer when it runs on a different model |
 | 5 | A big decision: an architecture or security ADR, a new requirements module, a change to the roles or the process | A blind challenge (section 5) |
+
+A pull request that gets a blind challenge on a different model from the
+author's gets no tester or PR reviewer review: its thread writes the merge
+summary itself (`docs/process.md`, "Reviews, by tier"; section 5, item 9).
 
 ## 5. Blind challenge
 
@@ -104,6 +108,17 @@ mistakes get the expensive review.
 7. **Decisions wait for the challenge.** A question to {{OWNER}} about a
    design under challenge is asked once the challenge has reported, or says
    that a challenge is still running.
+8. **The recheck.** Once the triaged fixes are pushed, the coordinator asks
+   the challenger's thread to read the commits after the one it challenged.
+   It adds one dated line at the end of its challenge file, naming the
+   commit: "only the triaged fixes", or what else changed
+   (`docs/reviews/README.md`, "Recheck"). Why: the merge summary is written
+   by the author's own thread on a challenged pull request, so this line is
+   the independent verdict it cites.
+9. **On a code pull request it replaces two reviews.** The brief adds the
+   tester's and the PR reviewer's checks (`docs/reviews/README.md`), and
+   only a challenge on a different model from the author's replaces them;
+   a challenge on the same model leaves both reviews in place.
 
 ## 6. CI and merging
 
@@ -217,10 +232,10 @@ thread forgets them most often.
 
 1. Its pull request closes the to-do items it resolved.
 2. The chronicler writes the journal entry, with its usage line and usage
-   records (tokens and active time of the thread, by role,
-   `agents/chronicler.md`). The thread reads its own session's `result`
-   events first and hands the figures over; `scripts/ci/usage.py report`
-   adds the records up for the project.
+   records (tokens and active time of the thread, by role, and the tokens
+   of each agent it called, `agents/chronicler.md`). The thread reads its
+   own session's `result` events first and hands the figures over;
+   `scripts/ci/usage.py report` adds the records up for the project.
 3. Numbers that only show their order on `main`, such as the next lesson
    number, are taken just before the merge, from `main`, not when the
    thread starts.
@@ -288,6 +303,20 @@ thread forgets them most often.
    `sync` issue means "nobody has picked this up yet", so the watch keeps
    reporting it until a thread does; the to-do list, not the issue, then
    tracks the work.
+10. **Monthly usage report.** A scheduled task, set up like the watch
+    (item 1), wakes the coordinator on the first working day of each
+    month. It starts a thread that writes a journal entry for the month
+    just ended, named with that month's last day
+    (`YYYY-MM-DD-monthly-usage.md`) so the report counts it in that month:
+    the usage records of the coordinator and of the scheduled watch (role
+    `coordinator` and `watch`), from the `result` events of their sessions
+    in that month, then the output of
+    `python3 scripts/ci/usage.py report --month YYYY-MM`. The coordinator
+    posts the tables to {{OWNER}}: tokens per role, model and agent, and
+    the entries without figures. Assumption (2026-12-11): a thread can read
+    another session's `result` events, as it reads its own; where it cannot,
+    the record says `source=none` and why. Why: a thread's record shows one
+    task; only the month shows which roles are used and what they cost.
 
 ## 11. Keeping this playbook alive
 

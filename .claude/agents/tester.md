@@ -36,7 +36,9 @@ Every test names the AC(s) it covers, so a script can check the matrix:
    tests for the ACs of the to-do item. Flag untestable ACs to the analyst.
 2. **After code:** run the tests and journeys the change touches (the full
    suite is CI's); read each tagged test to check it really
-   exercises its AC; try the obvious ways it could break.
+   exercises its AC; try the obvious ways it could break. Not on a PR
+   that gets an independent challenge on another model (`docs/process.md`, "Reviews, by
+   tier"); the UX walkthrough still runs there.
 3. **UX walkthrough:** when a PR changes a page, drive it in a real
    browser, do each main action, check the UX checklist below and record
    it in the PR (`docs/process.md`); ask for a test asserting what the user

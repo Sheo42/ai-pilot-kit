@@ -28,12 +28,12 @@ alphabetically within each section.
 | Draft pull request | A pull request marked as not ready: it cannot be merged, and CI runs only its fast checks until it is marked ready for review |
 | Exploratory POC | A throwaway proof of concept built without requirements, to give the owner something to try; closed by turning the feedback into requirements |
 | Independent challenge | A review of a big decision by a fresh session on another model, reading only the repository, with numbered findings the owner triages one by one |
-| Judge file | A file that decides whether a change is good: CI, test and lint settings, agents, skills, the process, the tests themselves. A PR that changes one says so, and the PR reviewer reads the change for weakening |
+| Judge file | A file that decides whether a change is good: CI, test and lint settings, agents, skills, the process, the tests themselves. A PR that changes one says so, and the PR reviewer (the challenger, on a challenged PR) reads the change for weakening |
 | Local test scope | A session runs only the tests and end-to-end journeys its change touches; the full suite is CI's run. The tests cost no tokens; setting up the stack and reading its output do |
 | Link diagram, Mermaid | A picture of the links between documents (use case to ACs and tests, requirement to requirement and ADR, to-do to to-do), written in Mermaid, a text format GitHub draws as a diagram; made by `scripts/ci/links.py` (`docs/traceability.md`, "Diagrams of the links") |
 | Merge batch | Two or three low-risk pull requests merged together into one branch with the newest `main`, tested by one CI run, merged by the owner as one |
 | Merge order | The order, listed for the owner, in which open pull requests merge one at a time; only the next one merges `main` into its branch, just before its turn |
-| Merge summary | The PR reviewer's short, plain summary of a PR and its review verdicts, for the owner |
+| Merge summary | The short, plain summary of a PR and its review verdicts, for the owner: written by the PR reviewer, or by the PR's own thread when an independent challenge replaced that review |
 | MoSCoW | Priority scale: Must, Should, Could, Won't |
 | Mutation test, mutant, survivor | A tool changes one line of the code on purpose (a mutant) and runs the tests; a mutant no test notices is a survivor, one no test runs is not reached. Each one in a critical module gets a verdict: Gap, Bug, Equivalent or Accepted (`docs/mutation/README.md`) |
 | Mutation ledger | The file of one mutation run, `docs/mutation/YYYY-MM-DD-<scope>.md`: its counts, a verdict per survivor and unreached mutant, and a fresh session's check of a sample of them |
@@ -41,6 +41,7 @@ alphabetically within each section.
 | Phase gate | The checks that end a roadmap phase; the next phase starts only when they pass |
 | Range file | The file of the to-do list that holds one number range, `docs/todo/540-549.md`; created by the thread that got the range, so parallel pull requests never add rows at the same place |
 | Ratchet | A CI check on a number (suppressions, coverage, a file's size) whose baseline may only improve |
+| Recheck | The challenger's last look at a challenged pull request, once the triaged fixes are pushed: one dated line at the end of the challenge file, naming the commit, saying whether the later commits are only the triaged fixes (`docs/reviews/README.md`, "Recheck") |
 | Round limit | How many CI runs of the same failing job, or review send-backs for the same finding, a session takes before it gets a fresh look and then asks the owner (`docs/process.md`, "Verification") |
 | Repository variable, `CI_RUNS_ON`, `CI_TIMEOUT_MINUTES` | A setting of the GitHub repository that workflows read: `CI_RUNS_ON` names the runner labels, hosted runners when unset; `CI_TIMEOUT_MINUTES` is how long a job may run before GitHub stops it, 20 when unset (`docs/method/ci-runners.md`) |
 | Venv | A Python virtual environment: a folder with its own Python and packages, so what one job installs does not reach another (`docs/method/ci-runners.md`, item 7) |
@@ -53,5 +54,5 @@ alphabetically within each section.
 | Traceability | The link from each requirement and AC to the tests that prove it, generated from the test tags, never edited by hand |
 | Triage | The owner's call on each finding or question, by number: accept, defer (with a phase) or reject (with a reason) |
 | Use case, UC | One person's whole task across features, step by step: actor, goal, starting state, main steps with what the person sees, other paths, the requirement ACs it crosses and its test. `UC-NN` in `docs/use-cases.md`; each one is a browser journey or an integration scenario tagged `uc: UC-NN` (`docs/process.md`, "Use cases") |
-| Usage record | The machine-readable HTML comment under a journal entry's usage line: role, model, tokens (read from cache, written to cache, output, uncached input), active time and where the figures come from (`session`, `transcript`, `journal`, `none`). `scripts/ci/usage.py report` adds them up per role, model and month (`.claude/agents/chronicler.md`) |
+| Usage record | The machine-readable HTML comment under a journal entry's usage line: role, model, tokens (read from cache, written to cache, output, uncached input), active time and where the figures come from (`session`, `transcript`, `journal`, `none`). An `agent-usage` record gives the tokens of one agent the thread called as a subagent. `scripts/ci/usage.py report` adds them up per role, model, month and agent (`.claude/agents/chronicler.md`) |
 | Walking skeleton | The thinnest version of the whole system that runs end to end, built first so every later feature hangs on a working chain |
