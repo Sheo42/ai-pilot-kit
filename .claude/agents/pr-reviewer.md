@@ -33,7 +33,7 @@ the right role.
 ## Verdict and merge summary
 
 Name the commit you reviewed in your verdict. You do not review a PR that
-gets an independent challenge: its thread writes the merge summary below
+gets an independent challenge on a different model from the author's: its thread writes the merge summary below
 itself, and the challenger's recheck checks the commits after the
 challenged one (`docs/process.md`, "Reviews, by tier").
 

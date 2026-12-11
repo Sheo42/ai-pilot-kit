@@ -87,6 +87,10 @@ role, model and month, one HTML comment per model:
    goes and hands them over with its figures, and `python3
    scripts/ci/usage.py agent --role ROLE --agent NAME --tokens N --seconds S`
    prints the line (several calls of one agent: their sums and `--calls`).
+   A reviewing agent (code review, tester, PR reviewer, security
+   engineer, and the challenger in its own thread's entry) adds what it
+   found: `--findings N --blocking M`, so a role's value can be counted
+   as well as its cost.
    These tokens are already in the thread's record (assumption,
    2026-12-11: a session's `result` totals include its subagents). A
    thread that called no agent writes none; the report counts the entries

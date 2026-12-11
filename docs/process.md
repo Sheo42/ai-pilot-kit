@@ -59,19 +59,23 @@ untested mutant in the critical modules, the chronicler's phase entry, and
 
 | Tier | Applies to | Reviews |
 |---|---|---|
-| 1 | Every code PR | Automated code review at medium effort, run by the thread as its own agent (recorded as agent `code-review`), findings applied before asking {{OWNER}}, its full text kept in the PR as `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (every finding by number, with its answer) so a later challenger can compare against it, and CI fails a code PR without it (`scripts/ci/reviews.py`); tester and PR reviewer |
+| 1 | Every code PR | Automated code review at medium effort, run by the thread as its own agent (recorded as agent `code-review`), findings applied before asking {{OWNER}}, its full text kept in the PR as `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (every finding by number, with its answer) so a later challenger can compare against it, and CI fails a code PR without it once the PR is marked ready (`scripts/ci/reviews.py`; drafts are not checked); tester and PR reviewer |
 | 2 | Contracts and hard-to-undo changes: interfaces, database schema, auth, access control, {{SECURITY_AREAS}} | The code review of tier 1, plus the security engineer, plus an independent challenge |
 | Docs | Requirements, ADRs, process | PR reviewer; architect when an ADR changes; independent challenge when listed below |
 
 **A challenge replaces the tester's and the PR reviewer's reviews.** A pull
-request that gets an independent challenge, of any tier, is not reviewed by
-the tester or the PR reviewer. The code review, the security engineer, the
+request that gets an independent challenge on a different model from the
+author's, of any tier, is not reviewed by the tester or the PR reviewer; the
+challenger does their checks instead (its brief, `docs/reviews/README.md`).
+A challenge on the same model leaves both reviews in place. The code review, the security engineer, the
 architect on an ADR and the UX walkthrough still run where their tier says.
 The thread writes the merge summary itself, in the PR reviewer's format
 (`.claude/agents/pr-reviewer.md`, "Verdict and merge summary"). Why: in the
 first project, over 20 code pull requests, the challenge found every
 blocker, each after the code review had run, while the tester's and PR
-reviewer's reviews left no record to show what they added.
+reviewer's reviews left no record to show what they added (decided
+2026-12-11; revisit at the next phase gate, with the findings each
+reviewing agent recorded, `.claude/agents/chronicler.md`, item 4).
 
 ## Independent challenge
 

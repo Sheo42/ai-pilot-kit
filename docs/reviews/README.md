@@ -28,7 +28,23 @@ setting (branch rules, required checks, anything a plan gates) says whether
 the current plan enforces it, checked on the live state. End with numbered
 questions for the owner, each with a suggested answer. Open a PR, or commit
 to <branch>.
+
+On a code PR, this challenge replaces the tester's and the PR reviewer's
+reviews, so also: run the tests and journeys the change touches; read each
+tagged test against the AC it names and try the obvious ways the change
+could break; check the PR checklist of docs/process.md (requirement IDs,
+traceability, to-do items, glossary, settings) and the bug review (open
+Bug rows the PR touches, closes and adds); report every change to a judge
+file that weakens a check.
 ```
+
+## Recheck
+
+Once the triaged fixes are pushed, the coordinator asks the challenger's
+thread for the recheck: it reads the commits after the one it challenged
+and adds one dated line at the end of its challenge file: the commit it
+rechecked, and "only the triaged fixes" or what else changed. The merge
+summary cites that line.
 
 ## Answers file
 

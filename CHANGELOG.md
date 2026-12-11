@@ -170,27 +170,39 @@
 28. Tokens per agent: under its usage records, a journal entry adds one
     `agent-usage` line per agent the thread called as a subagent, with the
     token total and duration Claude Code gives at the end of each agent
-    call (`usage.py agent` prints it). `usage.py report` adds a table per
-    agent, and counts a record with an unknown role as `other`, with a
-    warning, instead of stopping (`.claude/agents/chronicler.md`, item 4).
-    From the first project: its records could not say which agents run.
-29. Monthly usage report: on the first working day of each month a thread
-    records the coordinator's and the watch's usage and runs
+    call, and, for a reviewing agent, its findings and blocking findings
+    (`usage.py agent` prints it). `usage.py report` adds a table per
+    agent, listing every agent of `.claude/agents/` with 0 when unused,
+    and counts the entries with no agent line. A record with an unknown
+    role counts as `other` and a malformed agent line is skipped, each
+    with a warning, instead of stopping the report
+    (`.claude/agents/chronicler.md`, item 4). From the first project: its
+    records could not say which agents run.
+29. Monthly usage report: a scheduled task wakes the coordinator on the
+    first working day of each month; a thread records the coordinator's
+    and the watch's usage in an entry dated the month's last day and runs
     `usage.py report --month YYYY-MM`; the coordinator posts the tables to
     the owner (`docs/coordinator.md`, section 10, item 10).
-30. A pull request that gets an independent challenge is no longer
-    reviewed by the tester or the PR reviewer: its thread writes the merge
-    summary, and the challenger's recheck checks the later commits. The
-    code review, the security engineer and the UX walkthrough still run
-    (`docs/process.md`, "Reviews, by tier"). From the first project's last
-    20 code pull requests: the challenge found all 4 blockers, the code
-    review none, and the tester's and PR reviewer's reviews left no record.
-31. CI fails a code pull request that adds no code review file
-    `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (`scripts/ci/reviews.py`,
-    run by `check-docs.sh` when `REVIEW_BASE` is set; `docs.yml` sets it on
-    a pull request and fetches two commits). Dependabot pull requests are
-    not checked. A project that copied `docs.yml` adds the `fetch-depth`
-    and the `REVIEW_BASE` line.
+30. A pull request that gets an independent challenge on a different
+    model from the author's is no longer reviewed by the tester or the PR
+    reviewer: the challenger's brief adds their checks
+    (`docs/reviews/README.md`), its thread writes the merge summary, and a
+    recheck by the challenger, one dated line in the challenge file,
+    checks the later commits (`docs/coordinator.md`, section 5, items 8
+    and 9). The code review, now run as its own agent, the security
+    engineer and the UX walkthrough still run (`docs/process.md`,
+    "Reviews, by tier"). From the first project's last 20 code pull
+    requests: the challenge found all 4 blockers, the code review none,
+    and the tester's and PR reviewer's reviews left no record.
+31. CI fails a code pull request, once it is marked ready, that adds or
+    changes no code review file `docs/reviews/YYYY-MM-DD-<topic>-code-review.md`
+    (`scripts/ci/reviews.py`, run by `check-docs.sh` when `REVIEW_BASE` is
+    set). `docs.yml` sets it on a pull request that is not a draft, runs
+    on `ready_for_review` too, and fetches two commits. A deleted or empty
+    file does not count; a pull request from Dependabot is not checked. A
+    project that copied `docs.yml` takes its `on:`, `fetch-depth`, and the
+    `REVIEW_BASE` and `PR_AUTHOR` lines. The kit runs the same check on its
+    own pull requests, with its review files in `kit/docs/reviews/`.
 
 ## 0.1.0 (2026-11-24)
 

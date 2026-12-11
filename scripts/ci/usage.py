@@ -13,7 +13,10 @@ machine-readable record per model, as an HTML comment:
 with the total its tool result gave (Claude Code ends an agent call's result
 with its token total, tool uses and duration):
 
-    <!-- agent-usage: role=builder agent=tester tokens=34626 calls=1 seconds=3 -->
+    <!-- agent-usage: role=builder agent=tester tokens=34626 calls=1 seconds=3 findings=2 blocking=0 -->
+
+(`findings` and `blocking`: what a reviewing agent found, so its value can be
+counted as well as its cost; left out for an agent that does not review.)
 
 These tokens are already inside the thread's own record (assumption,
 2026-12-11: a session's `result` totals include its subagents), so the agent
@@ -126,11 +129,15 @@ class AgentRecord:
     tokens: int
     calls: int = 1
     seconds: int | None = None
+    findings: int | None = None
+    blocking: int | None = None
 
     def comment(self) -> str:
         parts = [f"role={self.role}", f"agent={self.agent}", f"tokens={self.tokens}", f"calls={self.calls}"]
-        if self.seconds is not None:
-            parts.append(f"seconds={self.seconds}")
+        for key in ("seconds", "findings", "blocking"):
+            value = getattr(self, key)
+            if value is not None:
+                parts.append(f"{key}={value}")
         return "<!-- agent-usage: " + " ".join(parts) + " -->"
 
 
@@ -241,15 +248,18 @@ def agent_records(journal: Path) -> Iterator[AgentRecord]:
             agent = values.get("agent", "")
             try:
                 tokens, calls = int(values.get("tokens", "0")), int(values.get("calls", "1"))
-                seconds = int(values["seconds"]) if values.get("seconds") else None
+                seconds, findings, blocking = (
+                    int(values[k]) if values.get(k) else None for k in ("seconds", "findings", "blocking")
+                )
             except ValueError:
-                tokens, calls, seconds = -1, 0, None
-            if not AGENT_NAME_RE.fullmatch(agent) or tokens < 0 or calls < 1 or (seconds or 0) < 0:
+                tokens, calls, seconds, findings, blocking = -1, 0, None, None, None
+            negative = any((v or 0) < 0 for v in (seconds, findings, blocking))
+            if not AGENT_NAME_RE.fullmatch(agent) or tokens < 0 or calls < 1 or negative:
                 print(f"{path.name}: agent record skipped, it needs agent=NAME, tokens >= 0, calls >= 1: "
                       f"{match.group(0)}", file=sys.stderr)
                 continue
             role = _known_role(path.name, values.get("role", "other"))
-            yield AgentRecord(path.name[:10], path.stem, role, agent, tokens, calls, seconds)
+            yield AgentRecord(path.name[:10], path.stem, role, agent, tokens, calls, seconds, findings, blocking)
 
 
 def read_backfill(path: Path) -> Iterator[Record]:
@@ -471,16 +481,19 @@ def agent_table(agents: list[AgentRecord], names: Iterable[str] = ()) -> str:
         "Agents called as subagents: this measures delegation. Their tokens are already in the "
         "tables above; work a thread does itself (often the developer's) is not split out.",
         "",
-        "| Agent | Calls | Entries | Tokens (k) | Time (min) |",
-        "|---|---:|---:|---:|---:|",
+        "| Agent | Calls | Entries | Tokens (k) | Time (min) | Findings | Blocking |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name in sorted(groups, key=lambda g: -sum(a.tokens for a in groups[g])):
         group = groups[name]
         timed = [a.seconds for a in group if a.seconds is not None]
         minutes = f"{sum(timed) / 60:.0f}" if timed else ("—" if not group else "not measured")
+        found = [a for a in group if a.findings is not None]
+        findings = str(sum(a.findings or 0 for a in found)) if found else "—"
+        blocking = str(sum(a.blocking or 0 for a in found)) if found else "—"
         lines.append(
             f"| {name} | {sum(a.calls for a in group)} | {len({a.entry for a in group})} "
-            f"| {_thousands(sum(a.tokens for a in group))} | {minutes} |"
+            f"| {_thousands(sum(a.tokens for a in group))} | {minutes} | {findings} | {blocking} |"
         )
     return "\n".join(lines)
 
@@ -506,6 +519,8 @@ def main(argv: list[str] | None = None) -> int:
     one.add_argument("--tokens", type=int, required=True, help="the call's token total (several calls: their sum)")
     one.add_argument("--calls", type=int, default=1)
     one.add_argument("--seconds", type=int, help="the call's duration (several calls: their sum)")
+    one.add_argument("--findings", type=int, help="a reviewing agent: findings it raised")
+    one.add_argument("--blocking", type=int, help="a reviewing agent: findings that block the merge")
     back = sub.add_parser("backfill")
     back.add_argument("--journal", type=Path, default=JOURNAL)
     back.add_argument("--out", type=Path, default=BACKFILL)
@@ -519,9 +534,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "agent":
         if not AGENT_NAME_RE.fullmatch(args.agent):
             parser.error("--agent: a name such as tester, code-review or Explore")
-        if args.tokens < 0 or args.calls < 1 or (args.seconds or 0) < 0:
-            parser.error("--tokens and --seconds are 0 or more, --calls 1 or more")
-        call = AgentRecord(args.entry[:10], args.entry, args.role, args.agent, args.tokens, args.calls, args.seconds)
+        counts = (args.seconds, args.findings, args.blocking)
+        if args.tokens < 0 or args.calls < 1 or any((v or 0) < 0 for v in counts):
+            parser.error("--tokens, --seconds, --findings and --blocking are 0 or more, --calls 1 or more")
+        call = AgentRecord(args.entry[:10], args.entry, args.role, args.agent, args.tokens, args.calls, *counts)
         print(call.comment())
         return 0
 

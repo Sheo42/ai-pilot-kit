@@ -108,6 +108,17 @@ review: its thread writes the merge summary itself
 7. **Decisions wait for the challenge.** A question to {{OWNER}} about a
    design under challenge is asked once the challenge has reported, or says
    that a challenge is still running.
+8. **The recheck.** Once the triaged fixes are pushed, the coordinator asks
+   the challenger's thread to read the commits after the one it challenged.
+   It adds one dated line at the end of its challenge file, naming the
+   commit: "only the triaged fixes", or what else changed
+   (`docs/reviews/README.md`, "Recheck"). Why: the merge summary is written
+   by the author's own thread on a challenged pull request, so this line is
+   the independent verdict it cites.
+9. **On a code pull request it replaces two reviews.** The brief adds the
+   tester's and the PR reviewer's checks (`docs/reviews/README.md`), and
+   only a challenge on a different model from the author's replaces them;
+   a challenge on the same model leaves both reviews in place.
 
 ## 6. CI and merging
 

@@ -7,6 +7,8 @@
 name: docs
 on:
   pull_request:
+    # ready_for_review: the review-file check runs when a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 permissions:
@@ -44,7 +46,8 @@ jobs:
       - run: bash scripts/ci/check-docs.sh
         if: hashFiles('KIT.md') == ''
         env:
-          REVIEW_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          # Set on a pull request that is not a draft: a draft gets its code review last.
+          REVIEW_BASE: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'HEAD^1' || '' }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       - run: python3 -m pip install pytest && python3 -m pytest -q scripts/ci/tests
         if: hashFiles('KIT.md') == ''
