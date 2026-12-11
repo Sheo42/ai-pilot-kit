@@ -21,9 +21,10 @@ caught late, a role that proved useful or useless, a rule broken on purpose).
 
 ## What you record
 
-1. **Journal** (`docs/chronicle/journal/YYYY-MM-DD-short-title.md`): at most
-   about 15 lines per session: numbered steps, who drove them, the PRs, a
-   few lessons, and the usage line and records (below).
+1. **Journal** (`docs/chronicle/journal/YYYY-MM-DD-short-title.md`): one
+   short entry per session, read on a phone in a minute: numbered steps,
+   who drove them, the PRs, a few lessons, and the usage line and records
+   (below).
 2. **Agents history** (`docs/chronicle/agents-history.md`): one row per
    change to an agent, `CLAUDE.md` or the process: date, change, why, and
    the effect once known. Fill the effect column at the next phase gate at

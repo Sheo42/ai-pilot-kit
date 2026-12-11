@@ -163,6 +163,10 @@
     merge batch, as `docs/coordinator.md` (section 6, item 7) already did:
     the two lists disagreed. Found by a prompt audit of the kit's
     instruction files.
+27. The merge summary (`.claude/agents/pr-reviewer.md`) and the journal
+    entry (`.claude/agents/chronicler.md`) are sized as "read on a phone in
+    a minute" instead of a line count (10 and about 15 lines): current
+    models follow a number literally and cut useful detail to fit it.
 
 ## 0.1.0 (2026-11-24)
 
