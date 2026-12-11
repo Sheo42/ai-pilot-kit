@@ -167,6 +167,30 @@
     entry (`.claude/agents/chronicler.md`) are sized as "read on a phone in
     a minute" instead of a line count (10 and about 15 lines): current
     models follow a number literally and cut useful detail to fit it.
+28. Tokens per agent: under its usage records, a journal entry adds one
+    `agent-usage` line per agent the thread called as a subagent, with the
+    token total and duration Claude Code gives at the end of each agent
+    call (`usage.py agent` prints it). `usage.py report` adds a table per
+    agent, and counts a record with an unknown role as `other`, with a
+    warning, instead of stopping (`.claude/agents/chronicler.md`, item 4).
+    From the first project: its records could not say which agents run.
+29. Monthly usage report: on the first working day of each month a thread
+    records the coordinator's and the watch's usage and runs
+    `usage.py report --month YYYY-MM`; the coordinator posts the tables to
+    the owner (`docs/coordinator.md`, section 10, item 10).
+30. A pull request that gets an independent challenge is no longer
+    reviewed by the tester or the PR reviewer: its thread writes the merge
+    summary, and the challenger's recheck checks the later commits. The
+    code review, the security engineer and the UX walkthrough still run
+    (`docs/process.md`, "Reviews, by tier"). From the first project's last
+    20 code pull requests: the challenge found all 4 blockers, the code
+    review none, and the tester's and PR reviewer's reviews left no record.
+31. CI fails a code pull request that adds no code review file
+    `docs/reviews/YYYY-MM-DD-<topic>-code-review.md` (`scripts/ci/reviews.py`,
+    run by `check-docs.sh` when `REVIEW_BASE` is set; `docs.yml` sets it on
+    a pull request and fetches two commits). Dependabot pull requests are
+    not checked. A project that copied `docs.yml` adds the `fetch-depth`
+    and the `REVIEW_BASE` line.
 
 ## 0.1.0 (2026-11-24)
 

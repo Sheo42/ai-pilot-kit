@@ -196,3 +196,54 @@ def test_a_record_that_is_not_a_whole_number_names_its_entry(tmp_path: Path) -> 
     journal = _journal(tmp_path, {"2026-12-10-bad": f"**Usage.** x\n{bad}\n"})
     with pytest.raises(SystemExit, match=r"2026-12-10-bad\.md"):
         list(usage.entry_records(journal))
+
+
+def test_an_unknown_role_is_counted_as_other_not_a_crash(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    odd = "<!-- usage: role=developer model=m read=5 written=0 output=1 input=0 source=session -->"
+    journal = _journal(tmp_path, {"2026-12-10-port": f"**Usage.** x\n{odd}\n"})
+    (record,) = usage.entry_records(journal)
+    assert record.role == "other"
+    assert "'developer'" in capsys.readouterr().err
+
+
+def test_agent_records_round_trip_and_their_table(tmp_path: Path) -> None:
+    calls = [
+        usage.AgentRecord("2026-12-11", "2026-12-11-x", "builder", "tester", 34_626, 1, 3),
+        usage.AgentRecord("2026-12-11", "2026-12-11-x", "builder", "pr-reviewer", 2_000_000, 2, None),
+    ]
+    text = "**Usage.** y\n" + "\n".join(c.comment() for c in calls) + "\n"
+    journal = _journal(tmp_path, {"2026-12-11-x": text})
+    assert list(usage.agent_records(journal)) == calls
+    table = usage.agent_table(calls)
+    assert table.index("| pr-reviewer | 2 | 1 | 2.0 M | not measured |") < table.index("| tester | 1 | 1 | 0.0 M | 0 |")
+
+
+def test_an_agent_record_needs_a_name(tmp_path: Path) -> None:
+    journal = _journal(tmp_path, {"2026-12-11-y": "<!-- agent-usage: role=builder tokens=5 -->\n"})
+    with pytest.raises(SystemExit, match="agent name"):
+        list(usage.agent_records(journal))
+
+
+def test_agent_command_prints_the_record(capsys: pytest.CaptureFixture[str]) -> None:
+    args = ["agent", "--role", "builder", "--agent", "tester", "--tokens", "34626", "--seconds", "3"]
+    assert usage.main(args) == 0
+    assert capsys.readouterr().out.strip() == (
+        "<!-- agent-usage: role=builder agent=tester tokens=34626 calls=1 seconds=3 -->"
+    )
+
+
+def test_report_for_one_month(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    own = "<!-- usage: role=builder model=m read=7000000 written=0 output=1 input=0 source=session -->"
+    call = "<!-- agent-usage: role=builder agent=tester tokens=10 -->"
+    journal = _journal(
+        tmp_path,
+        {"2026-11-30-old": f"**Usage.** x\n{own}\n", "2026-12-02-new": f"**Usage.** x\n{own}\n{call}\n"},
+    )
+    backfill = tmp_path / "usage-backfill.csv"
+    usage.write_backfill([], backfill)
+    assert usage.main(["report", "--journal", str(journal), "--backfill", str(backfill), "--month", "2026-12"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("Month 2026-12.")
+    assert "| builder | 1 | 7.0 M |" in out and "| tester | 1 | 1 |" in out

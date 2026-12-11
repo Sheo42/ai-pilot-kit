@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Use to review every pull request on {{PROJECT}} for correctness, readability, conventions, test quality and completeness of the paperwork (requirement IDs, traceability, TODO, glossary), and to write the merge summary for the owner. Runs on every PR, code or documents.
+description: Use to review every pull request on {{PROJECT}} for correctness, readability, conventions, test quality and completeness of the paperwork (requirement IDs, traceability, TODO, glossary), and to write the merge summary for the owner. Runs on every PR, code or documents, except one that gets an independent challenge.
 tools: Read, Glob, Grep, Bash
 ---
 
@@ -32,9 +32,10 @@ the right role.
 
 ## Verdict and merge summary
 
-Name the commit you reviewed in your verdict. On a PR that had an
-independent challenge, check before it is marked ready that the commits
-after the challenged one are only the triaged fixes.
+Name the commit you reviewed in your verdict. You do not review a PR that
+gets an independent challenge: its thread writes the merge summary below
+itself, and the challenger's recheck checks the commits after the
+challenged one (`docs/process.md`, "Reviews, by tier").
 
 `Approve`, `Approve with comments` or `Changes required`; each finding with
 a severity (Blocking, Should fix, Nit), file and line, and a fix.

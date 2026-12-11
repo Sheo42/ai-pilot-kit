@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Document checks: unique REQ, TODO, ADR IDs and glossary terms; to-do range
 # files well formed; relative links resolve; test tags name real ACs and every
-# AC of a passed gate is covered (scripts/ci/trace.py --check).
+# AC of a passed gate is covered (scripts/ci/trace.py --check); a code pull
+# request has its code review file (scripts/ci/reviews.py).
 # The to-do view (all of docs/todo/ as one list), the traceability matrix and
 # the link diagrams (scripts/ci/links.py) go to the run summary first, so they
 # are there even when a check fails.
@@ -22,3 +23,9 @@ fi
 python3 scripts/ci/check_docs.py .
 python3 scripts/ci/trace.py . --check
 python3 scripts/ci/touched.py . --check
+# A code pull request carries its code review file (docs/process.md, "Reviews,
+# by tier"). CI sets REVIEW_BASE on a pull request; locally:
+# REVIEW_BASE=origin/main bash scripts/ci/check-docs.sh
+if [ -n "${REVIEW_BASE:-}" ]; then
+    python3 scripts/ci/reviews.py . --base "$REVIEW_BASE"
+fi

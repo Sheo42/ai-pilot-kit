@@ -77,9 +77,20 @@ role, model and month, one HTML comment per model:
    (`session`), or of the gaps between transcript messages capped at 5
    minutes (`transcript`). It includes tool runs and local tests, not CI
    runs. Never write it in human hours of work: it is machine time.
-4. **Limits**, said rather than guessed: the plan reports usage as a share
-   of its limits, not as money; a thread that writes no entry (the
-   coordinator, a scheduled watch) is not counted. A project whose older
+4. **Agents.** Under the records, one `agent-usage` line per agent the
+   thread called as a subagent (`tester`, `pr-reviewer`, `code-review` when
+   it ran in its own agent, and so on), so the report can say which roles
+   are really used and what they cost. Claude Code ends each agent call's
+   result with its token total and duration: the thread notes them as it
+   goes and hands them over with its figures, and `python3
+   scripts/ci/usage.py agent --role ROLE --agent NAME --tokens N --seconds S`
+   prints the line (several calls of one agent: their sums and `--calls`).
+   These tokens are already in the thread's record; work the thread does
+   itself is not split out. A thread that called no agent writes none.
+5. **Limits**, said rather than guessed: the plan reports usage as a share
+   of its limits, not as money; the coordinator and a scheduled watch
+   write no entry of their own, so the monthly report entry records them
+   (`docs/coordinator.md`, section 10, item 10). A project whose older
    entries have only a free-text usage line reads them once into
    `docs/chronicle/usage-backfill.csv` (`usage.py backfill`, roles guessed
    from the entry's name and model, no time) and then keeps that file as

@@ -28,6 +28,8 @@ jobs:
     # hashFiles works only in a step's if: in a job's if, GitHub rejects the file.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2  # the merge commit and its parents: HEAD^1...HEAD is the pull request's change
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: hashFiles('KIT.md') == ''
         with:
@@ -41,6 +43,8 @@ jobs:
         if: hashFiles('KIT.md') == ''
       - run: bash scripts/ci/check-docs.sh
         if: hashFiles('KIT.md') == ''
+        env:
+          REVIEW_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - run: python3 -m pip install pytest && python3 -m pytest -q scripts/ci/tests
         if: hashFiles('KIT.md') == ''
       # Node.js from the job, not the runner's machine: a self-hosted runner may have none.
