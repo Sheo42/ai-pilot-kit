@@ -15,8 +15,11 @@ with its token total, tool uses and duration):
 
     <!-- agent-usage: role=builder agent=tester tokens=34626 calls=1 seconds=3 -->
 
-These tokens are already inside the thread's own record: the agent table
-shows which agents a thread called and what they cost, not extra spend.
+These tokens are already inside the thread's own record (assumption,
+2026-12-11: a session's `result` totals include its subagents), so the agent
+table shows which agents a thread delegated to and what they cost, not extra
+spend. Work a thread does itself is not split out: the table measures
+delegation, not every use of a role.
 
 Older entries, written before the record existed, are read once
 into `docs/chronicle/usage-backfill.csv` (`backfill`), which is then frozen;
@@ -66,7 +69,9 @@ FIELDS = ("date", "entry", "role", "model", *TOKEN_KEYS, "active_min", "source")
 
 RECORD_RE = re.compile(r"<!--\s*usage:\s*(?P<body>[^>]*?)\s*-->")
 AGENT_RE = re.compile(r"<!--\s*agent-usage:\s*(?P<body>[^>]*?)\s*-->")
-AGENT_NAME_RE = re.compile(r"[a-z][a-z0-9-]*")
+AGENT_NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
+AGENTS_DIR = ROOT / ".claude" / "agents"
+MONTH_RE = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 MODEL_RE = re.compile(r"claude-(?:opus|fable|sonnet|haiku)-\d+-\d+|Opus 5\.5|Fable 5\.2|\bFable\b")
 MODEL_NAMES = {"Opus 5.5": "claude-opus-5-5", "Fable 5.2": "claude-fable-5-2", "Fable": "claude-fable-5-2"}
 NUMBER = r"(\d+(?:[.,]\d+)?)\s*(M|k|K)?"
@@ -234,15 +239,15 @@ def agent_records(journal: Path) -> Iterator[AgentRecord]:
         for match in AGENT_RE.finditer(path.read_text(encoding="utf-8")):
             values = dict(pair.split("=", 1) for pair in match.group("body").split() if "=" in pair)
             agent = values.get("agent", "")
-            if not AGENT_NAME_RE.fullmatch(agent):
-                raise SystemExit(f"{path.name}: agent record without an agent name (agent=tester, for example)")
             try:
                 tokens, calls = int(values.get("tokens", "0")), int(values.get("calls", "1"))
                 seconds = int(values["seconds"]) if values.get("seconds") else None
-            except ValueError as error:
-                raise SystemExit(
-                    f"{path.name}: agent record with a value that is not a whole number: {error}"
-                ) from None
+            except ValueError:
+                tokens, calls, seconds = -1, 0, None
+            if not AGENT_NAME_RE.fullmatch(agent) or tokens < 0 or calls < 1 or (seconds or 0) < 0:
+                print(f"{path.name}: agent record skipped, it needs agent=NAME, tokens >= 0, calls >= 1: "
+                      f"{match.group(0)}", file=sys.stderr)
+                continue
             role = _known_role(path.name, values.get("role", "other"))
             yield AgentRecord(path.name[:10], path.stem, role, agent, tokens, calls, seconds)
 
@@ -394,7 +399,14 @@ def _millions(value: int) -> str:
     return f"{value / 1_000_000:.1f} M"
 
 
-def report(records: list[Record], agents: Iterable[AgentRecord] = (), month: str = "") -> str:
+def known_agents(directory: Path = AGENTS_DIR) -> list[str]:
+    """The agents the project defines, so one never called shows with 0."""
+    return sorted(p.stem for p in directory.glob("*.md"))
+
+
+def report(
+    records: list[Record], agents: Iterable[AgentRecord] = (), month: str = "", names: Iterable[str] = ()
+) -> str:
     """Markdown tables: per role, per model, per month, per agent; one month only when `month` is given."""
     agents = list(agents)
     if month:
@@ -432,31 +444,43 @@ def report(records: list[Record], agents: Iterable[AgentRecord] = (), month: str
                 f"| {_millions(sum(r.tokens['written'] for r in group))} "
                 f"| {_millions(sum(r.tokens['output'] for r in group))} | {hours} |"
             )
-    lines += ["", agent_table(agents)]
+    silent = sorted({r.entry for r in measured} - {a.entry for a in agents})
+    lines += ["", agent_table(agents, names)]
+    lines += [
+        "",
+        f"{len(silent)} entries with figures have no agent line: they called no agent, "
+        "or did not record the calls.",
+    ]
     return "\n".join(lines)
 
 
-def agent_table(agents: list[AgentRecord]) -> str:
-    """Calls and tokens per agent run as a subagent."""
-    if not agents:
-        return "No agent records: no thread recorded the agents it called."
+def _thousands(value: int) -> str:
+    return f"{value / 1_000:,.0f} k"
+
+
+def agent_table(agents: list[AgentRecord], names: Iterable[str] = ()) -> str:
+    """Calls and tokens per agent run as a subagent; each known agent shows, with 0 when never called."""
     groups: dict[str, list[AgentRecord]] = collections.defaultdict(list)
+    for name in names:
+        groups[name] = []
     for record in agents:
         groups[record.agent].append(record)
+    if not groups:
+        return "No agent records: no thread recorded the agents it called."
     lines = [
-        "Agents called as subagents. Their tokens are already in the tables above; work a thread "
-        "does itself (often the developer's) is not split out.",
+        "Agents called as subagents: this measures delegation. Their tokens are already in the "
+        "tables above; work a thread does itself (often the developer's) is not split out.",
         "",
-        "| Agent | Calls | Entries | Tokens | Time (min) |",
+        "| Agent | Calls | Entries | Tokens (k) | Time (min) |",
         "|---|---:|---:|---:|---:|",
     ]
     for name in sorted(groups, key=lambda g: -sum(a.tokens for a in groups[g])):
         group = groups[name]
         timed = [a.seconds for a in group if a.seconds is not None]
-        minutes = f"{sum(timed) / 60:.0f}" if timed else "not measured"
+        minutes = f"{sum(timed) / 60:.0f}" if timed else ("—" if not group else "not measured")
         lines.append(
             f"| {name} | {sum(a.calls for a in group)} | {len({a.entry for a in group})} "
-            f"| {_millions(sum(a.tokens for a in group))} | {minutes} |"
+            f"| {_thousands(sum(a.tokens for a in group))} | {minutes} |"
         )
     return "\n".join(lines)
 
@@ -489,11 +513,14 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--journal", type=Path, default=JOURNAL)
     rep.add_argument("--backfill", type=Path, default=BACKFILL)
     rep.add_argument("--month", default="", help="YYYY-MM: that month only")
+    rep.add_argument("--agents", type=Path, default=AGENTS_DIR, help="the agent definitions, listed with 0 when unused")
     args = parser.parse_args(argv)
 
     if args.command == "agent":
         if not AGENT_NAME_RE.fullmatch(args.agent):
-            parser.error("--agent: a name in lower case, such as tester or code-review")
+            parser.error("--agent: a name such as tester, code-review or Explore")
+        if args.tokens < 0 or args.calls < 1 or (args.seconds or 0) < 0:
+            parser.error("--tokens and --seconds are 0 or more, --calls 1 or more")
         call = AgentRecord(args.entry[:10], args.entry, args.role, args.agent, args.tokens, args.calls, args.seconds)
         print(call.comment())
         return 0
@@ -525,9 +552,9 @@ def main(argv: list[str] | None = None) -> int:
     # An entry written after the backfill with a free-text line only is read from its text.
     late = [r for r in backfill_records(args.journal) if r.entry not in known]
     records = backfilled + late + own
-    if args.month and not re.fullmatch(r"\d{4}-\d{2}", args.month):
-        parser.error("--month: YYYY-MM")
-    print(report(records, agent_records(args.journal), args.month))
+    if args.month and not MONTH_RE.fullmatch(args.month):
+        parser.error("--month: YYYY-MM, with a month from 01 to 12")
+    print(report(records, agent_records(args.journal), args.month, known_agents(args.agents)))
     return 0
 
 

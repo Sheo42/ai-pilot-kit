@@ -45,6 +45,7 @@ jobs:
         if: hashFiles('KIT.md') == ''
         env:
           REVIEW_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       - run: python3 -m pip install pytest && python3 -m pytest -q scripts/ci/tests
         if: hashFiles('KIT.md') == ''
       # Node.js from the job, not the runner's machine: a self-hosted runner may have none.

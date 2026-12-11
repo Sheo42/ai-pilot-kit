@@ -78,15 +78,20 @@ role, model and month, one HTML comment per model:
    minutes (`transcript`). It includes tool runs and local tests, not CI
    runs. Never write it in human hours of work: it is machine time.
 4. **Agents.** Under the records, one `agent-usage` line per agent the
-   thread called as a subagent (`tester`, `pr-reviewer`, `code-review` when
-   it ran in its own agent, and so on), so the report can say which roles
-   are really used and what they cost. Claude Code ends each agent call's
+   thread called as a subagent (`tester`, `pr-reviewer`, `code-review`,
+   which every code PR runs as its own agent, and so on), so the report
+   can say which roles are delegated and what they cost. It measures
+   delegation: a role the thread plays itself, such as writing the merge
+   summary on a challenged PR, does not show. Claude Code ends each agent call's
    result with its token total and duration: the thread notes them as it
    goes and hands them over with its figures, and `python3
    scripts/ci/usage.py agent --role ROLE --agent NAME --tokens N --seconds S`
    prints the line (several calls of one agent: their sums and `--calls`).
-   These tokens are already in the thread's record; work the thread does
-   itself is not split out. A thread that called no agent writes none.
+   These tokens are already in the thread's record (assumption,
+   2026-12-11: a session's `result` totals include its subagents). A
+   thread that called no agent writes none; the report counts the entries
+   with figures and no agent line, and lists every agent of
+   `.claude/agents/` with 0 when none called it.
 5. **Limits**, said rather than guessed: the plan reports usage as a share
    of its limits, not as money; the coordinator and a scheduled watch
    write no entry of their own, so the monthly report entry records them

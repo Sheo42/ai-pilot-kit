@@ -15,7 +15,7 @@ follows their checklists.
 | Tester | Tests tagged with AC IDs, verification, defects, traceability, release report | So coverage is counted on acceptance criteria, not lines |
 | Developer | Code and its tests, on a branch, through a PR | So code only starts from a ready to-do item |
 | Security engineer | Threat models, security review of security-area PRs and ADRs | So the architect does not review their own security designs |
-| PR reviewer | Correctness and completeness of every PR; the merge summary for the owner | So the owner can merge without reading every line |
+| PR reviewer | Correctness and completeness of every PR that gets no independent challenge; the merge summary for the owner | So the owner can merge without reading every line |
 | Chronicler | The record of how the project is built | So the method can be judged and reused |
 
 Each role definition has the same shape: a "read first, every time" list,

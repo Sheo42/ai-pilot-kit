@@ -216,14 +216,40 @@ def test_agent_records_round_trip_and_their_table(tmp_path: Path) -> None:
     text = "**Usage.** y\n" + "\n".join(c.comment() for c in calls) + "\n"
     journal = _journal(tmp_path, {"2026-12-11-x": text})
     assert list(usage.agent_records(journal)) == calls
-    table = usage.agent_table(calls)
-    assert table.index("| pr-reviewer | 2 | 1 | 2.0 M | not measured |") < table.index("| tester | 1 | 1 | 0.0 M | 0 |")
+    table = usage.agent_table(calls, ["architect", "tester"])
+    first = table.index("| pr-reviewer | 2 | 1 | 2,000 k | not measured |")
+    assert first < table.index("| tester | 1 | 1 | 35 k | 0 |")
+    assert "| architect | 0 | 0 | 0 k | — |" in table
 
 
-def test_an_agent_record_needs_a_name(tmp_path: Path) -> None:
-    journal = _journal(tmp_path, {"2026-12-11-y": "<!-- agent-usage: role=builder tokens=5 -->\n"})
-    with pytest.raises(SystemExit, match="agent name"):
-        list(usage.agent_records(journal))
+@pytest.mark.parametrize(
+    "line",
+    [
+        "<!-- agent-usage: role=builder tokens=5 -->",
+        "<!-- agent-usage: role=builder agent=tester tokens=-5 -->",
+        "<!-- agent-usage: role=builder agent=tester tokens=5 calls=0 -->",
+        "<!-- agent-usage: role=builder agent=tester tokens=0.5M -->",
+    ],
+)
+def test_a_malformed_agent_record_is_skipped_with_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], line: str
+) -> None:
+    good = "<!-- agent-usage: role=builder agent=Explore tokens=5 -->"
+    journal = _journal(tmp_path, {"2026-12-11-y": f"{line}\n{good}\n"})
+    assert [a.agent for a in usage.agent_records(journal)] == ["Explore"]
+    assert "skipped" in capsys.readouterr().err
+
+
+def test_report_counts_entries_without_agent_lines(tmp_path: Path) -> None:
+    own = "<!-- usage: role=builder model=m read=1 written=0 output=1 input=0 source=session -->"
+    journal = _journal(tmp_path, {"2026-12-01-a": own, "2026-12-02-b": own})
+    text = usage.report(list(usage.entry_records(journal)), [], names=["tester"])
+    assert "2 entries with figures have no agent line" in text and "| tester | 0 |" in text
+
+
+def test_report_refuses_a_month_that_does_not_exist() -> None:
+    with pytest.raises(SystemExit):
+        usage.main(["report", "--month", "2026-13"])
 
 
 def test_agent_command_prints_the_record(capsys: pytest.CaptureFixture[str]) -> None:

@@ -73,7 +73,7 @@ mistakes get the expensive review.
 | # | Pull request | Reviews before {{OWNER}} looks |
 |---|---|---|
 | 1 | Documents only | PR reviewer. Merged directly, no merge batch: its CI run is already short |
-| 2 | Code | Automated code review at medium effort in the thread, its full text kept in the PR (`docs/reviews/`), every finding fixed or answered; tester and PR reviewer |
+| 2 | Code | Automated code review at medium effort, run by the thread as its own agent (agent `code-review`), its full text kept in the PR (`docs/reviews/`), every finding fixed or answered; tester and PR reviewer |
 | 3 | A page or what a user sees | Row 2, plus the UX walkthrough with screenshots (phone, dark mode, one error, one refused role) and the browser journeys it touches |
 | 4 | Contracts and hard-to-undo changes: device or external protocol, database schema and migrations, sign-in and certificates, access control and tenancy, {{SECURITY_AREAS}} | The code review of row 2, plus the security engineer, plus a blind challenge (section 5) |
 | 5 | A big decision: an architecture or security ADR, a new requirements module, a change to the roles or the process | A blind challenge (section 5) |
@@ -292,15 +292,20 @@ thread forgets them most often.
    `sync` issue means "nobody has picked this up yet", so the watch keeps
    reporting it until a thread does; the to-do list, not the issue, then
    tracks the work.
-10. **Monthly usage report.** On the first working day of each month, the
-    coordinator starts a thread that writes a journal entry for the month
-    just ended: the usage records of the coordinator and of the scheduled
-    watch, read from their sessions' `result` events like any thread's
-    (role `coordinator` and `watch`), then the output of
+10. **Monthly usage report.** A scheduled task, set up like the watch
+    (item 1), wakes the coordinator on the first working day of each
+    month. It starts a thread that writes a journal entry for the month
+    just ended, named with that month's last day
+    (`YYYY-MM-DD-monthly-usage.md`) so the report counts it in that month:
+    the usage records of the coordinator and of the scheduled watch (role
+    `coordinator` and `watch`), from the `result` events of their sessions
+    in that month, then the output of
     `python3 scripts/ci/usage.py report --month YYYY-MM`. The coordinator
     posts the tables to {{OWNER}}: tokens per role, model and agent, and
-    the entries without figures. Why: a thread's record shows one task;
-    only the month shows which roles are used and what they cost.
+    the entries without figures. Assumption (2026-12-11): a thread can read
+    another session's `result` events, as it reads its own; where it cannot,
+    the record says `source=none` and why. Why: a thread's record shows one
+    task; only the month shows which roles are used and what they cost.
 
 ## 11. Keeping this playbook alive
 
