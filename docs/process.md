@@ -180,13 +180,14 @@ red or conflicts goes back to its thread, and the next one takes its turn.
 Drafts run only the fast CI checks; the full run starts when the PR is
 marked ready for review.
 
-Two or three low-risk pull requests (reviewed, no protocol, schema, sign-in,
-tenancy or CI change, never a dependency bot's) can share one full run: a
-merge batch. A branch from the newest `main` merges each one's head, its
-pull request (not a draft) gets the full run while the members stay drafts,
-and the owner merges that one with a merge commit, which marks them all
-merged. A check before the merge fails when `main` or a member moved since
-the batch was built. Red: drop the member at fault, or merge them one by one.
+Two or three low-risk pull requests (reviewed, no protocol, schema,
+migration, sign-in, tenancy or CI change, never a dependency bot's) can
+share one full run: a merge batch. A branch from the newest `main` merges
+each one's head, its pull request (not a draft) gets the full run while
+the members stay drafts, and the owner merges that one with a merge
+commit, which marks them all merged. A check before the merge fails when
+`main` or a member moved since the batch was built. Red: drop the member at
+fault, or merge them one by one.
 
 With one runner, full CI runs take turns: a run that would run the heavy
 jobs while another is going cancels itself and is started again when its

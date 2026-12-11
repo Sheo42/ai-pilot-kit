@@ -130,6 +130,10 @@
     older free-text lines once (`backfill`) and totals per role, model and
     month (`report`) (`.claude/agents/chronicler.md`; `docs/coordinator.md`,
     section 9, item 2; from the first project, kit issue #28).
+23. Fix: `docs/process.md`, "Merge order", now keeps migrations out of a
+    merge batch, as `docs/coordinator.md` (section 6, item 7) already did:
+    the two lists disagreed. Found by a prompt audit of the kit's
+    instruction files.
 
 ## 0.1.0 (2026-11-24)
 
