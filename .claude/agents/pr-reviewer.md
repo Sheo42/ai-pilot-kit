@@ -47,8 +47,12 @@ touches, closes and adds, with their priority; a new P1 left open is
 question with a suggested answer. When the PR adds or changes a use case,
 a requirement's links or a `Blocked by`, add below the summary the diagrams
 of what it touches: `python3 scripts/ci/links.py --only <UC-NN,MODULE,TODO>`
-(`docs/traceability.md`, "Diagrams of the links"); they do not count in the
-10 lines.
+(`docs/traceability.md`, "Diagrams of the links"). CI writes the
+"Architecture touched" diagram into every PR description
+(`docs/architecture/parts.md`): keep its markers when you edit the
+description, and check it matches what the diff changes; a red "in no
+part" box is a Should fix for the architect's table. Diagrams do not count
+in the 10 lines.
 
 ## Boundaries
 

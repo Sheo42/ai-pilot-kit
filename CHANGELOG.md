@@ -130,7 +130,36 @@
     older free-text lines once (`backfill`) and totals per role, model and
     month (`report`) (`.claude/agents/chronicler.md`; `docs/coordinator.md`,
     section 9, item 2; from the first project, kit issue #28).
-23. Fix: `docs/process.md`, "Merge order", now keeps migrations out of a
+23. "Architecture touched": every pull request shows, as a Mermaid
+    diagram, the parts of the system it changes, in orange, with their
+    number of files, and the changed files no part claims, in red. The
+    architect lists the parts, their folders (globs) and what each uses in
+    `docs/architecture/parts.md`, which starts with the kit's own document
+    and CI parts; `scripts/ci/touched.py` draws the diagram top to bottom
+    for a phone, with a plain line above it for a screen that draws no
+    Mermaid (GitHub's phone app does not). A new workflow,
+    `.github/workflows/touched.yml`, writes it into the pull request
+    description between two markers on each push, so no session spends
+    tokens on it; it is the only job allowed to change pull requests, and
+    it does not run for a pull request from a fork. `docs.yml` checks the
+    table. A project that copied an earlier version adds the file, its
+    rows and the workflow.
+24. "Architecture touched" fixes, from the first project's port (kit
+    issue #31): markers broken by an edit (one missing, out of order,
+    pasted twice) are removed and one block is added at the end, so text
+    written by hand is never lost and the description does not grow at
+    each push; two part names drawn as one box ("Front end", "Front-end")
+    fail the table check; the token is sent over https only; "too big to
+    draw" names the parts table, not an option `touched.py` lacks; the
+    kit's own parts table must exist and have parts; `touched.yml` skips
+    Dependabot pull requests, whose token is read-only. A project that
+    copied item 23 takes the new `touched.py`, its tests, `links.py`'s
+    `drawn()` and the workflow's `if`.
+25. The base rows of `docs/architecture/parts.md` claim `KIT_VERSION`
+    (Process) and `.gitignore` (CI checks), which every project has, so
+    they no longer show red (from a project's answer on its sync issue). A
+    project adds the two paths to its own rows.
+26. Fix: `docs/process.md`, "Merge order", now keeps migrations out of a
     merge batch, as `docs/coordinator.md` (section 6, item 7) already did:
     the two lists disagreed. Found by a prompt audit of the kit's
     instruction files.

@@ -25,7 +25,9 @@ Read first, every time:
    personal data in logs.
 5. **Document.** Update API descriptions, interface specs and READMEs touched.
 6. **Hand over.** Open the PR with the checklist of `docs/process.md`, then
-   run the automated code review of tier 1 and apply what it finds.
+   run the automated code review of tier 1 and apply what it finds. CI adds
+   the "Architecture touched" diagram to the description; when you rewrite
+   the description, keep its markers and what is between them.
 
 ## Domain notes
 

@@ -1,0 +1,36 @@
+# "Architecture touched": on each push to a pull request, draws the parts of
+# the system it changes (docs/architecture/parts.md) and writes the diagram
+# into the pull request description, between two markers, so no session
+# spends tokens drawing or pasting it (scripts/ci/touched.py). Runs in the
+# kit too. Its own job and token, because it is the only one that writes:
+# it may change pull requests and nothing else. A pull request from a fork
+# gets a read-only token, so the job does not run for one; nor for one from
+# Dependabot, whose token is read-only too.
+# Runner as in docs.yml: CI_RUNS_ON, or GitHub's hosted runners when unset.
+name: touched
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  touched:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2  # the merge commit and its parents: HEAD^1...HEAD is the pull request's change
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/ci/touched.py . --base HEAD^1 --update-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
