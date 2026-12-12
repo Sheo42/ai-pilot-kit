@@ -203,6 +203,13 @@
     project that copied `docs.yml` takes its `on:`, `fetch-depth`, and the
     `REVIEW_BASE` and `PR_AUTHOR` lines. The kit runs the same check on its
     own pull requests, with its review files in `kit/docs/reviews/`.
+32. `usage.py events` writes the `agent-usage` lines from the session itself
+    instead of by hand: from saved pages of its `assistant` events
+    (`list_events`), each model reply counted once, per subagent type, with
+    `--review AGENT=FINDINGS/BLOCKING` for a reviewing agent. Its tokens are
+    the input side only (output is not in the events), and its lines end
+    with `source=events`. From a project that measures every thread this
+    way (its sync issue on the kit's stricter review rules, question 2).
 
 ## 0.1.0 (2026-11-24)
 

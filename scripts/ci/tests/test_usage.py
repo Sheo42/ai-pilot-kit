@@ -217,9 +217,9 @@ def test_agent_records_round_trip_and_their_table(tmp_path: Path) -> None:
     journal = _journal(tmp_path, {"2026-12-11-x": text})
     assert list(usage.agent_records(journal)) == calls
     table = usage.agent_table(calls, ["architect", "tester"])
-    first = table.index("| pr-reviewer | 2 | 1 | 2,000 k | not measured | — | — |")
-    assert first < table.index("| tester | 1 | 1 | 35 k | 0 (1 timed) | 2 | 1 |")
-    assert "| architect | 0 | 0 | 0 k | — | — | — |" in table
+    first = table.index("| pr-reviewer | 2 | 1 | 2,000 k | — | not measured | — | — |")
+    assert first < table.index("| tester | 1 | 1 | 35 k | — | 0 (1 timed) | 2 | 1 |")
+    assert "| architect | 0 | 0 | 0 k | — | — | — | — |" in table
 
 
 @pytest.mark.parametrize(
@@ -292,3 +292,115 @@ def test_report_names_records_with_an_unknown_role(tmp_path: Path, capsys: pytes
     usage.write_backfill([], backfill)
     assert usage.main(["report", "--journal", str(journal), "--backfill", str(backfill)]) == 0
     assert "2026-12-10-typo.md (buider)" in capsys.readouterr().out
+
+
+def _assistant(mid: str, agent: str | None, read: int, parent: str | None = None, written: int = 0) -> dict:
+    inner: dict = {
+        "message": {
+            "id": mid,
+            "model": "claude-opus-5-5",
+            "usage": {
+                "cache_read_input_tokens": read,
+                "cache_creation_input_tokens": written,
+                "input_tokens": 1,
+                "output_tokens": 8,
+            },
+        }
+    }
+    if agent:
+        inner["subagent_type"] = agent
+    if parent:
+        inner["parent_tool_use_id"] = parent
+    return {"created_at": "2026-12-11T08:00:00Z", "assistant": {"internal_anthropic_catchall": inner}}
+
+
+def test_events_count_each_subagent_reply_once_and_leave_the_thread_out(tmp_path: Path) -> None:
+    # A reply comes as one event per content block, all with the same usage: counted once.
+    events = [
+        _assistant("m1", None, 100),
+        _assistant("t1", "tester", 30, "call-a", written=5),
+        _assistant("t1", "tester", 30, "call-a", written=5),
+        _assistant("t2", "tester", 10, "call-b"),
+        _assistant("r1", "pr-reviewer", 7),
+    ]
+    saved = tmp_path / "page1.json"  # as the tool saves a large answer: a list of text blocks
+    saved.write_text(json.dumps([{"type": "text", "text": json.dumps({"ccr": {"data": events[:3]}})}]), "utf-8")
+    raw = tmp_path / "page2.json"
+    raw.write_text(json.dumps({"ccr": {"data": events[3:]}}), "utf-8")
+    totals = usage.sum_agent_events([saved, raw])
+    assert totals == {"tester": (30 + 5 + 1 + 10 + 1, 2), "pr-reviewer": (8, 1)}
+
+
+def test_events_prints_agent_lines_that_read_back(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    page = tmp_path / "p.json"
+    page.write_text(json.dumps({"ccr": {"data": [_assistant("a", "tester", 5, "c")]}}), "utf-8")
+    assert usage.main(["events", "--role", "builder", "--review", "tester=3/1", str(page)]) == 0
+    line = capsys.readouterr().out.strip()
+    assert line == (
+        "<!-- agent-usage: role=builder agent=tester tokens=6 calls=1 findings=3 blocking=1 source=events -->"
+    )
+    journal = tmp_path / "journal"
+    journal.mkdir()
+    (journal / "2026-12-11-x.md").write_text(f"**Usage.** y\n{line}\n", "utf-8")
+    (record,) = usage.agent_records(journal)
+    assert (record.agent, record.tokens, record.findings, record.blocking) == ("tester", 6, 3, 1)
+
+
+@pytest.mark.parametrize("review", ["tester=1/2", "developer=1/0", "tester"])
+def test_events_refuses_a_review_that_does_not_add_up(tmp_path: Path, review: str) -> None:
+    page = tmp_path / "p.json"
+    page.write_text(json.dumps({"ccr": {"data": [_assistant("a", "tester", 5)]}}), "utf-8")
+    with pytest.raises(SystemExit):
+        usage.main(["events", "--role", "builder", "--review", review, str(page)])
+
+
+def test_events_without_a_subagent_says_so(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    page = tmp_path / "p.json"
+    page.write_text(json.dumps({"ccr": {"data": [_assistant("m", None, 5)]}}), "utf-8")
+    assert usage.main(["events", "--role", "builder", str(page)]) == 1
+    assert "No subagent reply" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("content", ["not json", "[]", '{"ccr": {"data": 3}}'])
+def test_a_page_that_is_not_a_list_events_answer_names_its_file(tmp_path: Path, content: str) -> None:
+    page = tmp_path / "bad.json"
+    page.write_text(content, "utf-8")
+    with pytest.raises(SystemExit, match="bad.json"):
+        usage.sum_agent_events([page])
+
+
+def test_events_lines_and_typed_lines_are_never_added_up(tmp_path: Path) -> None:
+    # Code review of the events port: a typed total and an events input side are different measures.
+    typed = "<!-- agent-usage: role=builder agent=tester tokens=34626 calls=1 -->"
+    events = "<!-- agent-usage: role=builder agent=tester tokens=2400000 calls=2 source=events -->"
+    journal = tmp_path / "journal"
+    journal.mkdir()
+    (journal / "2026-12-11-a.md").write_text(f"x\n{typed}\n", "utf-8")
+    (journal / "2026-12-12-b.md").write_text(f"x\n{events}\n", "utf-8")
+    records = list(usage.agent_records(journal))
+    assert [r.source for r in records] == ["hand", "events"]
+    assert records[1].comment() == events
+    assert "| tester | 3 | 2 | 35 k | 2,400 k |" in usage.agent_table(records)
+
+
+def test_events_read_the_flat_shape_count_replies_without_ids_and_name_odd_agents(tmp_path: Path) -> None:
+    flat = [
+        {"type": "assistant", "uuid": "u1", "subagent_type": "team.reviewer", "message": {"usage": {"input_tokens": 4}}},
+        {"type": "assistant", "uuid": "u2", "subagent_type": "tester", "parent_tool_use_id": "c1",
+         "message": {"usage": {"input_tokens": 2}}},
+        {"type": "assistant", "uuid": "u3", "subagent_type": "tester", "message": {"usage": {"input_tokens": 3}}},
+    ]
+    page = tmp_path / "p.json"
+    page.write_text(json.dumps({"data": flat}), "utf-8")
+    assert usage.sum_agent_events([page]) == {"team-reviewer": (4, 1), "tester": (5, 2)}
+
+
+@pytest.mark.parametrize("content", ['{"error": "rate limited"}', '{"ccr": {"data": [{"assistant": {"subagent_type": "t", '
+                                     '"message": {"id": "a", "usage": {"input_tokens": "n/a"}}}}]}}'])
+def test_events_name_the_file_of_a_wrong_page(tmp_path: Path, content: str) -> None:
+    page = tmp_path / "wrong.json"
+    page.write_text(content, "utf-8")
+    with pytest.raises(SystemExit, match="wrong.json"):
+        usage.sum_agent_events([page])
+    with pytest.raises(SystemExit, match="missing.json"):
+        usage.sum_agent_events([tmp_path / "missing.json"])

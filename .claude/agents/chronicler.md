@@ -87,6 +87,13 @@ role, model and month, one HTML comment per model:
    goes and hands them over with its figures, and `python3
    scripts/ci/usage.py agent --role ROLE --agent NAME --tokens N --seconds S`
    prints the line (several calls of one agent: their sums and `--calls`).
+   Or, with the session's events at hand: the thread saves its
+   `assistant` events with `list_events` (paging back until `has_more` is
+   false) and `python3 scripts/ci/usage.py events --role ROLE --entry ENTRY
+   <saved pages>` prints one line per subagent type, measured, not typed
+   (input-side tokens only, `source=events`). The two figures measure
+   different things, so the report shows them in separate columns and
+   never adds them up; use one way per agent in an entry.
    A reviewing agent (code review, tester, PR reviewer, security
    engineer, and the challenger in its own thread's entry) adds what it
    found: `--findings N --blocking M`, so a role's value can be counted
