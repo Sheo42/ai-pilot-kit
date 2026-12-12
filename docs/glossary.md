@@ -25,8 +25,9 @@ alphabetically within each section.
 | Code owner, CODEOWNERS | In team mode, the people the code host asks to review a pull request that changes their paths; `.github/CODEOWNERS` is generated from the team file by `scripts/ci/team.py` |
 | Coordinator, thread | The Claude session that talks with the owner in the project chat, and the separate sessions it starts, one per piece of work |
 | Coordinator playbook | The kit's `docs/coordinator.md`: how the coordinator starts threads, chooses each pull request's reviews and the merge order, and talks with the owner, written so another project does not have to rebuild it from project memory |
-| Deputy steward | In team mode, the person who merges the merge steward's own pull requests, since nobody merges their own |
+| Decider, area | In team mode, the person whose approving review is the decision on a pull request: the owner of the area (the paths a role names in the team file), or the product owner for scope, risk, gates and process; `scripts/ci/team.py --deciders` lists them for a change |
 | Dependency update pull request, Dependabot | A pull request a bot opens to update a library the project uses (Dependabot is GitHub's); it runs on the hosted runner even when the project uses a self-hosted one. Still red after the bot rebased it, it gets a thread the same day (`docs/process.md`, "Stop the line") |
+| Deputy steward | In team mode, the person who merges the merge steward's own pull requests, since nobody merges their own |
 | Differential test | A test that runs the old and the new version of something on the same input and compares the results (for example, database migrations run in two orders) |
 | Draft pull request | A pull request marked as not ready: it cannot be merged, and CI runs only its fast checks until it is marked ready for review |
 | Exploratory POC | A throwaway proof of concept built without requirements, to give the owner something to try; closed by turning the feedback into requirements |
@@ -37,6 +38,7 @@ alphabetically within each section.
 | Link diagram, Mermaid | A picture of the links between documents (use case to ACs and tests, requirement to requirement and ADR, to-do to to-do), written in Mermaid, a text format GitHub draws as a diagram; made by `scripts/ci/links.py` (`docs/traceability.md`, "Diagrams of the links") |
 | Merge batch | Two or three low-risk pull requests merged together into one branch with the newest `main`, tested by one CI run, merged by the owner as one |
 | Merge order | The order, listed for the owner, in which open pull requests merge one at a time; only the next one merges `main` into its branch, just before its turn |
+| Merge-order issue, Standing rulings issue | In team mode, two pinned issues every coordinator reads: the merge order the steward keeps, and one comment per ruling that binds other people's threads until a pull request writes it into the repository |
 | Merge steward | In team mode, the one person who merges pull requests once their deciders have approved, keeps the merge order and watches the shared state (red `main`, stuck pull requests, `sync` issues); the product owner by default |
 | Merge summary | The short, plain summary of a PR and its review verdicts, for the owner: written by the PR reviewer, or by the PR's own thread when an independent challenge replaced that review |
 | MoSCoW | Priority scale: Must, Should, Could, Won't |
@@ -50,6 +52,7 @@ alphabetically within each section.
 | Ratchet | A CI check on a number (suppressions, coverage, a file's size) whose baseline may only improve |
 | Recheck | The challenger's last look at a challenged pull request, once the triaged fixes are pushed: one dated line at the end of the challenge file, naming the commit, saying whether the later commits are only the triaged fixes (`docs/reviews/README.md`, "Recheck") |
 | Round limit | How many CI runs of the same failing job, or review send-backs for the same finding, a session takes before it gets a fresh look and then asks the owner (`docs/process.md`, "Verification") |
+| Ruleset | The code host's rules on a branch (reviews required, who may update it, who may bypass); team mode uses two on `main`, because a person allowed to bypass one bypasses all its rules (`docs/team-mode.md`, section 9) |
 | Repository variable, `CI_RUNS_ON`, `CI_TIMEOUT_MINUTES` | A setting of the GitHub repository that workflows read: `CI_RUNS_ON` names the runner labels, hosted runners when unset; `CI_TIMEOUT_MINUTES` is how long a job may run before GitHub stops it, 20 when unset (`docs/method/ci-runners.md`) |
 | Second approver | In team mode, the person the team file names to approve an area's pull requests when its owner is the author, since the code host refuses an author's own approval |
 | Venv | A Python virtual environment: a folder with its own Python and packages, so what one job installs does not reach another (`docs/method/ci-runners.md`, item 7) |
@@ -59,7 +62,7 @@ alphabetically within each section.
 | Skill, verify skill | A packaged set of instructions a Claude session loads for one kind of task (`.claude/skills/<name>/SKILL.md`); the `verify` skill holds the checks run before each commit |
 | Subagent (role) | A role defined in `.claude/agents/` that a session can call for a task, with its own instructions and tools |
 | Sync issue | An issue one project opens on another project's repository (or the kit's) to ask for something, labelled `sync` and made from the "Sync request" template: where it comes from, what it wants, how to know it is done. Every post on it starts with a sender tag; a new question goes in a new sync issue or reopens the old one; questions are numbered and the answering project drafts the suggested answers for its owner. The watch reports every sync issue and every new comment on one, open or closed, whoever posts it; the receiving thread closes it once it has taken it into account, with a comment naming the pull request or to-do item that carries the work (`docs/coordinator.md`, section 10, items 4 to 9) |
-| Team mode, team file | How the kit runs when several people own roles: on when `docs/team.md` (the team file: duties, role owners and paths, number slices) names two or more logins; its rules are in `docs/team-mode.md` |
+| Team mode, team file | How the kit runs when several people own roles: on when `docs/team.md` (the team file: duties, role owners and paths, shared files, number slices) says `Team mode: on` and names two or more people; its rules are in `docs/team-mode.md` |
 | Traceability | The link from each requirement and AC to the tests that prove it, generated from the test tags, never edited by hand |
 | Triage | The owner's call on each finding or question, by number: accept, defer (with a phase) or reject (with a reason) |
 | Use case, UC | One person's whole task across features, step by step: actor, goal, starting state, main steps with what the person sees, other paths, the requirement ACs it crosses and its test. `UC-NN` in `docs/use-cases.md`; each one is a browser journey or an integration scenario tagged `uc: UC-NN` (`docs/process.md`, "Use cases") |

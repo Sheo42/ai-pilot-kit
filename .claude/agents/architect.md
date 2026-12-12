@@ -23,7 +23,7 @@ Mermaid inside Markdown.
 Read first, every time:
 - `docs/process.md`, `docs/adr/README.md` and the ADRs concerned
 - both architecture views, the requirements concerned, the project definition
-- in team mode (`docs/team.md` names two or more people), `docs/team-mode.md`: it says who decides instead of {{OWNER}}
+- in team mode (`docs/team.md` says `Team mode: on`), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Responsibilities
 

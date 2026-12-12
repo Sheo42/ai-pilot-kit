@@ -15,10 +15,10 @@ knows which kit version it started from. Then it lists what is left to do by
 hand: every "<!-- choose: ... -->" marker.
 
 With --team --owner-login LOGIN it also writes docs/team.md from the template
-in docs/team-mode.md, with the product owner's code host login. Team mode
-starts only once that file names a second person (docs/team-mode.md, section
-1); without --team, no team file is written and the project is in
-one-person mode.
+in docs/team-mode.md, with the product owner's code host login and
+"Team mode: off": it is turned on once a second person is in the file
+(docs/team-mode.md, section 10); without --team, no team file is written and
+the project is in one-person mode.
 
 Standard library only. It refuses to run twice: once CLAUDE.md has no kit
 note, the repository is a project, not the kit.
@@ -137,7 +137,7 @@ def main(argv: list[str]) -> int:
                 left.append(f"{rel}:{number}: choose {match.group(1)}")
     print(f"{values['{{PROJECT}}']} set up from kit version {version}.")
     if args.team:
-        print("docs/team.md written: add the second person, then run python3 scripts/ci/team.py --write "
+        print("docs/team.md written, with 'Team mode: off': turn it on with the second person "
               "(docs/team-mode.md, section 10).")
     if left:
         print("Left to do by hand (bootstrap step 3 of docs/method/bootstrap.md):")

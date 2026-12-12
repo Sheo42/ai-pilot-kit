@@ -290,8 +290,12 @@ def read_backfill(path: Path) -> Iterator[Record]:
 
 def write_backfill(records: Iterable[Record], path: Path) -> int:
     rows = [r.row() for r in records]
+    fields = FIELDS if any(row["person"] for row in rows) else FIELDS[:-1]  # a person column only in team mode
+    for row in rows:
+        if "person" not in fields:
+            del row["person"]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return len(rows)

@@ -13,9 +13,9 @@
 
 The team process is in `docs/process.md`. Read it before starting any task.
 The coordinator of the project also follows `docs/coordinator.md`.
-When `docs/team.md` names two or more people, the project is in team mode:
-read `docs/team-mode.md` too; where it differs from this file on who
-decides, approves, triages or merges, it wins.
+When `docs/team.md` says `Team mode: on` (`scripts/ci/team.py --check`
+tells), the project is in team mode: read `docs/team-mode.md` too; where it
+differs from this file on who decides, approves, triages or merges, it wins.
 Work is done through seven roles, defined in `.claude/agents/`:
 
 | When the work is about | Delegate to |

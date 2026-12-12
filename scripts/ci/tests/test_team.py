@@ -27,7 +27,7 @@ def template() -> str:
 
 def two_people() -> str:
     """The template with a second person as deputy, second approver and business analyst."""
-    text = template().replace("owner-login", "login-a")
+    text = template().replace("owner-login", "login-a").replace("Team mode: off", "Team mode: on")
     text = text.replace("| Deputy steward | — |", "| Deputy steward | `login-b` |")
     text = text.replace("| product-owner | `login-a` | — |", "| product-owner | `login-a` | `login-b` |")
     text = text.replace("| business-analyst | agent | — |", "| business-analyst | `login-b` | `login-a` |")
@@ -41,17 +41,39 @@ def write_team(root: Path, text: str) -> None:
     (root / "docs" / "team.md").write_text(text, encoding="utf-8")
 
 
-def test_the_template_names_one_person_so_team_mode_is_off() -> None:
+def test_the_template_says_off_so_team_mode_is_off() -> None:
     parsed = team.parse(template())
-    assert parsed.logins == {"owner-login"} and not parsed.active
+    assert parsed.logins == {"owner-login"} and parsed.declared == "off" and not parsed.active
     assert parsed.errors == []
+
+
+def test_on_with_one_person_fails_the_check(tmp_path: Path, capsys) -> None:
+    write_team(tmp_path, template().replace("Team mode: off", "Team mode: on"))
+    assert team.main([str(tmp_path), "--check"]) == 1
+    assert "names 1 person" in capsys.readouterr().err
+
+
+def test_logins_must_be_backticked_and_agent_is_not_a_login() -> None:
+    text = two_people().replace("| Deputy steward | `login-b` |", "| Deputy steward | login-b |")
+    text = text.replace("| business-analyst | `login-b` | `login-a` |", "| business-analyst | `Login-B` | `agent` |")
+    errors = "\n".join(team.validate(team.parse(text)))
+    assert "'login-b' is not a list of backticked logins" in errors
+    assert "'agent' is not a code host login" in errors
+    assert "Login-B" not in team.parse(text).logins  # logins compare without case
 
 
 def test_two_people_turn_team_mode_on_and_the_file_is_valid() -> None:
     parsed = team.parse(two_people())
     assert parsed.active
     assert team.validate(parsed) == []
-    assert parsed.slices["To-do"] == {"login-a": (1000, 1999), "login-b": (2000, 2999)}
+    assert parsed.slices["To-do"] == {"login-a": [(1000, 1999)], "login-b": [(2000, 2999)]}
+
+
+def test_a_second_slice_is_kept_and_checked() -> None:
+    text = two_people() + "| `login-b` | 1500-1600, 3000-3999 | — | — |\n"
+    parsed = team.parse(text)
+    assert parsed.slices["To-do"]["login-b"] == [(2000, 2999), (1500, 1600), (3000, 3999)]
+    assert any("To-do of login-a and login-b overlap at 1500" in error for error in team.validate(parsed))
 
 
 def test_validate_names_each_broken_rule() -> None:
@@ -62,15 +84,17 @@ def test_validate_names_each_broken_rule() -> None:
     errors = "\n".join(team.validate(team.parse(text)))
     assert "deputy steward must be another person" in errors
     assert "'business-analyst' needs a second approver" in errors
-    assert "To-do of login-a and login-b overlap" in errors
+    assert "To-do of login-a and login-b overlap at 1500" in errors
     assert "no row for 'chronicler'" in errors and "'chronicle' is not a role" in errors
 
 
 def test_codeowners_puts_the_catch_all_first_and_specific_paths_last() -> None:
     owners = team.codeowners(team.parse(two_people())).splitlines()
     assert owners[0].startswith("# Generated from docs/team.md")
-    assert owners[2] == "* @login-a"
+    assert owners[2] == "* @login-a @login-b"  # the product owner's own pull requests can be approved
     lines = owners[3:]
+    assert all(len(line.split()) >= 3 for line in owners[2:])  # every line names two people
+    assert "/docs/todo/ @login-a @login-b" in lines  # shared: any one person
     assert "/docs/requirements/ @login-b @login-a" in lines
     assert lines.index("/docs/requirements/ @login-b @login-a") < lines.index(
         "/docs/requirements/auth/ @login-b @login-a")
@@ -84,7 +108,7 @@ def test_one_person_mode_checks_nothing_and_keeps_a_hand_written_codeowners(tmp_
     assert "One-person mode: docs/team.md is absent" in capsys.readouterr().out
     write_team(tmp_path, template())
     assert team.main([str(tmp_path), "--write"]) == 0
-    assert "names 1 login" in capsys.readouterr().out
+    assert "does not say 'Team mode: on'" in capsys.readouterr().out
     assert (tmp_path / ".github" / "CODEOWNERS").read_text(encoding="utf-8") == "* @someone\n"
 
 
@@ -100,18 +124,23 @@ def pull(number: int, body: str | None) -> dict:
     return {"number": number, "body": body}
 
 
-def test_claims_fail_the_newer_pull_request_only(tmp_path: Path) -> None:
-    pulls = [pull(12, "Claims: TODO-1012, TODO-1013"), pull(9, "Text\n\nClaims: TODO-1013"), pull(7, None)]
-    assert team.check_claims(pulls, 12) == [
-        "pull request #12 claims TODO-1013, already claimed by the older pull request #9"]
-    assert team.check_claims(pulls, 9) == []
-    exempt = [pull(12, "Claims: TODO-1013\n<!-- claims: exempt -->"), pull(9, "Claims: TODO-1013")]
+def test_claims_fail_the_run_that_sees_the_double_claim(tmp_path: Path) -> None:
+    pulls = [pull(12, "Claims: TODO-1012, TODO-1013"), pull(9, "Text\n\n- **Claims:** TODO-1013"),
+             pull(7, "Claims: TODO-1001")]
+    assert team.check_claims(pulls, 9) == [
+        "pull request #9 claims TODO-1013, also claimed by the open pull request #12: one of them drops the claim"]
+    assert len(team.check_claims(pulls, 12)) == 1  # whichever runs, older or newer
+    assert team.check_claims(pulls, 7) == []
+    exempt = [pull(12, "Challenge\n<!-- claims: exempt -->"), pull(9, "Claims: TODO-1013")]
     assert team.check_claims(exempt, 12) == []
-    assert team.check_claims([pull(12, "Covers TODO-1013")], 12) == []  # only the Claims line counts
+    assert "claims no to-do item" in team.check_claims([pull(12, "Covers TODO-1013")], 12)[0]
+    assert team.claimed("claims: TODO-1013") == {"TODO-1013"}
     write_team(tmp_path, two_people())
     (tmp_path / "pulls.json").write_text(json.dumps(pulls), encoding="utf-8")
+    (tmp_path / ".github").mkdir()
+    (tmp_path / ".github" / "CODEOWNERS").write_text(team.codeowners(team.parse(two_people())), encoding="utf-8")
     assert team.main([str(tmp_path), "--claims", str(tmp_path / "pulls.json"), "--pr", "12"]) == 1
-    assert team.main([str(tmp_path), "--claims", str(tmp_path / "pulls.json"), "--pr", "9"]) == 0
+    assert team.main([str(tmp_path), "--claims", str(tmp_path / "pulls.json"), "--pr", "7"]) == 0
 
 
 HEADER = "| ID | Item | Category | Priority | Owner | Blocked by | Status | Where |\n|---|---|---|---|---|---|---|---|\n"
@@ -198,7 +227,30 @@ def test_an_unknown_login_fails_the_todo_view(tmp_path: Path, capsys) -> None:
     todo_repo(tmp_path)
     write_team(tmp_path, two_people())
     assert todo_view.main([str(tmp_path), "--owner", "product-owner"]) == 2
-    assert "names no role owner" in capsys.readouterr().err
+    assert "does not name that login" in capsys.readouterr().err
+
+
+def test_an_open_row_owned_by_no_role_fails_the_check(tmp_path: Path, capsys) -> None:
+    todo_repo(tmp_path)
+    path = tmp_path / "docs" / "todo" / "1000-1009.md"
+    path.write_text(path.read_text(encoding="utf-8") + "| TODO-1006 | Hand over | Process | P2 | archtect | — | Open | — |\n",
+                    encoding="utf-8")
+    write_team(tmp_path, two_people())
+    assert team.main([str(tmp_path), "--write"]) == 0
+    assert team.main([str(tmp_path), "--check"]) == 1
+    assert "TODO-1006: Owner archtect is not a role" in capsys.readouterr().err
+
+
+def test_deciders_follow_the_last_matching_line() -> None:
+    parsed = team.parse(two_people())
+    found = team.deciders(parsed, ["docs/requirements/auth/x.md", "docs/todo/1000-1009.md", "src/a.py"])
+    assert found == {("login-b", "login-a"): ["docs/requirements/auth/x.md"],
+                     ("login-a", "login-b"): ["docs/todo/1000-1009.md", "src/a.py"]}
+
+
+def test_duplicate_rows_are_refused() -> None:
+    text = two_people().replace("| tester | agent | — |", "| architect | agent | — |")
+    assert any("'architect' has two rows" in error for error in team.validate(team.parse(text)))
 
 
 def test_a_path_named_by_two_roles_is_refused() -> None:
@@ -215,3 +267,13 @@ def test_an_unknown_command_fails_in_both_modes(tmp_path: Path) -> None:
     assert team.main([str(tmp_path), "--chek"]) == 2
     write_team(tmp_path, two_people())
     assert team.main([str(tmp_path), "--chek"]) == 2
+
+
+def test_the_backfill_has_a_person_column_only_when_a_record_names_one(tmp_path: Path) -> None:
+    plain = usage.Record("2027-01-05", "a", "builder", "claude-opus-5-5")
+    usage.write_backfill([plain], tmp_path / "one.csv")
+    assert "person" not in (tmp_path / "one.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert list(usage.read_backfill(tmp_path / "one.csv"))[0].person == ""
+    named = usage.Record("2027-01-05", "b", "builder", "claude-opus-5-5", person="login-b")
+    usage.write_backfill([plain, named], tmp_path / "two.csv")
+    assert [r.person for r in usage.read_backfill(tmp_path / "two.csv")] == ["", "login-b"]

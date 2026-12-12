@@ -14,7 +14,7 @@ Read first, every time:
 - `docs/templates/requirement.md` (the format you must use)
 - the existing requirement files, to avoid duplicates
 - `docs/project-definition.md`, when scope is in doubt
-- in team mode (`docs/team.md` names two or more people), `docs/team-mode.md`: it says who decides instead of {{OWNER}}
+- in team mode (`docs/team.md` says `Team mode: on`), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Responsibilities
 

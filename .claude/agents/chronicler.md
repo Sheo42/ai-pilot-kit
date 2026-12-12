@@ -11,7 +11,7 @@ how it was built and reuse the way of working.
 Read first, every time:
 - `docs/process.md`, `docs/chronicle/README.md` and the latest entries
 - the git history since your last entry, `.claude/agents/`, `CLAUDE.md`
-- in team mode (`docs/team.md` names two or more people), `docs/team-mode.md`: it says who decides instead of {{OWNER}}
+- in team mode (`docs/team.md` says `Team mode: on`), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Record steps, not details
 

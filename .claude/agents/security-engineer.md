@@ -12,7 +12,7 @@ impersonate someone, or make the system do something it should not.
 Read first, every time:
 - `docs/process.md`, `docs/security/` and the security requirements
 - the ADR, requirement or PR under review
-- in team mode (`docs/team.md` names two or more people), `docs/team-mode.md`: it says who decides instead of {{OWNER}}
+- in team mode (`docs/team.md` says `Team mode: on`), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Responsibilities
 

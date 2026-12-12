@@ -16,8 +16,9 @@ In team mode (docs/team-mode.md, section 8), "Waiting on" is one block per
 person: the open items whose Owner is a role that person owns in
 docs/team.md, `product-owner` included (the owner's name, as one-person mode
 writes it, counts as `product-owner`; an Owner cell may name several roles,
-comma-separated). --owner LOGIN keeps that person's "Waiting on" block only,
-and fails on a login the team file does not name. Items of roles owned by
+comma-separated). --owner LOGIN keeps that person's "Waiting on" block only
+(empty for a person who owns no role), and fails on a login the team file
+does not name. Items of roles owned by
 `agent` stay in Team work.
 
 Open items are sorted by priority (P1 first), then by to-do number; Done by
@@ -199,6 +200,11 @@ def render(items: list[Item], owner: str, include_done: bool = True) -> str:
     return "\n".join(lines) + "\n"
 
 
+def owner_name() -> str:
+    """The product owner's name as one-person mode writes it in the Owner column."""
+    return os.environ.get("TODO_OWNER", DEFAULT_OWNER)
+
+
 def owners_of(item: Item, owner_name: str) -> set[str]:
     """The roles an Owner cell names; the product owner's name, as one-person mode writes it, is `product-owner`."""
     names = {name.strip().strip("`") for name in item.cells["Owner"].split(",")}
@@ -265,11 +271,11 @@ def main(argv: list[str]) -> int:
         sys.stdout.write(render_bugs(items))
     elif team is not None and team.active:
         people = team_file.waiting(team)
+        owner = owner.lower() if named else owner
         if named and owner not in people:
-            print(f"--owner {owner}: docs/team.md names no role owner with that login", file=sys.stderr)
+            print(f"--owner {owner}: docs/team.md does not name that login", file=sys.stderr)
             return 2
-        owner_name = os.environ.get("TODO_OWNER", DEFAULT_OWNER)
-        sys.stdout.write(render_team(items, people, owner if named else "", include_done, owner_name))
+        sys.stdout.write(render_team(items, people, owner if named else "", include_done, owner_name()))
     else:
         sys.stdout.write(render(items, owner, include_done))
     return 0

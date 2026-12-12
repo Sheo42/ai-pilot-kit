@@ -204,17 +204,22 @@
     `REVIEW_BASE` and `PR_AUTHOR` lines. The kit runs the same check on its
     own pull requests, with its review files in `kit/docs/reviews/`.
 32. Team mode, untried: several people share a project, each owning roles
-    (`docs/team-mode.md`). It is on only when `docs/team.md` names two or
-    more logins; otherwise nothing changes, and every new script passes
-    with "one-person mode". The team file names the product owner, a merge
-    steward and a deputy, the owner, second approver and paths of each
-    role, and each person's number slices; `scripts/ci/team.py` checks it
-    and generates `.github/CODEOWNERS` from it. In team mode the decider's
-    approving review approves (the merge only records it), sessions never
-    approve or merge, a draft pull request claims its to-do items
+    (`docs/team-mode.md`). It is on only when `docs/team.md` says
+    `Team mode: on` and names two or more people; otherwise nothing
+    changes, and every new script passes with "one-person mode". The team
+    file names the product owner, a merge steward and a deputy, the owner,
+    second approver and paths of each role, files any person may approve
+    (`shared`), and each person's number slices; `scripts/ci/team.py`
+    checks it, generates `.github/CODEOWNERS` from it and prints the
+    deciders of a pull request. In team mode the decider's approving review
+    approves (the merge only records it), the business analyst owner
+    approves requirements, sessions never approve, mark ready or merge,
+    every pull request claims its to-do items
     (`.github/workflows/team.yml`), handoffs are to-do rows owned by a
-    role, merge batches are off, and the to-do view prints one "Waiting
-    on" block per person. `scripts/kit/init.py --team --owner-login LOGIN`
+    role, merge batches are off, the deputy stands in for an absent
+    steward, and the to-do view prints one "Waiting on" block per person.
+    In a one-person project the `team` workflow still starts a short job on
+    each pull request event and skips its check. `scripts/kit/init.py --team --owner-login LOGIN`
     writes the team file. `CLAUDE.md`, `docs/process.md`,
     `docs/coordinator.md` and every agent point to it in one sentence. The
     supported code host set-up is an organisation on a paid plan, the only
