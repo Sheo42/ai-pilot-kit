@@ -18,6 +18,13 @@ with its token total, tool uses and duration):
 (`findings` and `blocking`: what a reviewing agent found, so its value can be
 counted as well as its cost; left out for an agent that does not review.)
 
+`events` writes these agent lines from the session itself instead of by
+hand: from saved pages of its `assistant` events (`list_events`), each model
+reply counted once, per subagent type. Its tokens are the input side only
+(read from cache, written to cache, fresh input): an event carries the usage
+its reply started with, before its output was written. Its lines end with
+`source=events` so a reader can tell them from hand-written totals.
+
 These tokens are already inside the thread's own record (assumption,
 2026-12-11: a session's `result` totals include its subagents), so the agent
 table shows which agents a thread delegated to and what they cost, not extra
@@ -38,6 +45,8 @@ Subcommands:
             and print the record lines
   backfill  read the journal's free-text usage lines into the backfill CSV
   agent     print the record line of one agent call (or of several calls added up)
+  events    print the agent record lines of a session, from saved pages of its
+            `assistant` events (`list_events` answers; see `sum_agent_events`)
   report    totals per role, per model, per month and per agent, in Markdown
 
 Active time is the time the agent was working: the sum of its turns'
@@ -136,6 +145,7 @@ class AgentRecord:
     seconds: int | None = None
     findings: int | None = None
     blocking: int | None = None
+    source: str = "hand"  # `events`: input-side tokens from the session's events, not the call's total
 
     def comment(self) -> str:
         parts = [f"role={self.role}", f"agent={self.agent}", f"tokens={self.tokens}", f"calls={self.calls}"]
@@ -143,6 +153,8 @@ class AgentRecord:
             value = getattr(self, key)
             if value is not None:
                 parts.append(f"{key}={value}")
+        if self.source != "hand":
+            parts.append(f"source={self.source}")
         return "<!-- agent-usage: " + " ".join(parts) + " -->"
 
 
@@ -266,7 +278,79 @@ def agent_records(journal: Path) -> Iterator[AgentRecord]:
                       f"{match.group(0)}", file=sys.stderr)
                 continue
             role = _known_role(path.name, values.get("role", "other"))
-            yield AgentRecord(path.name[:10], path.stem, role, agent, tokens, calls, seconds, findings, blocking)
+            source = "events" if values.get("source") == "events" else "hand"
+            yield AgentRecord(
+                path.name[:10], path.stem, role, agent, tokens, calls, seconds, findings, blocking, source
+            )
+
+
+def _pages(path: Path) -> Iterator[dict[str, object]]:
+    """The events of one saved `list_events` answer: the tool's text blocks, or its JSON itself."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        texts = [b["text"] for b in data if isinstance(b, dict) and "text" in b] if isinstance(data, list) else []
+        if isinstance(data, list) and not texts:
+            raise SystemExit(f"{path}: not a list_events answer (no text block)")
+        pages = [json.loads(t) for t in texts] if texts else [data]
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise SystemExit(f"{path}: not a list_events answer: {error}") from None
+    for page in pages:
+        body = page.get("ccr", page) if isinstance(page, dict) else None
+        events = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(events, list):
+            raise SystemExit(f"{path}: not a list_events answer (no data list)")
+        yield from (e for e in events if isinstance(e, dict))
+
+
+def _agent_name(raw: str) -> str:
+    """A subagent type as a record name: each character the name does not allow becomes `-`."""
+    name = re.sub(r"[^A-Za-z0-9_:-]", "-", raw.strip())
+    return name if AGENT_NAME_RE.fullmatch(name) else f"agent-{name}"
+
+
+def sum_agent_events(paths: Iterable[Path]) -> dict[str, tuple[int, int]]:
+    """(input-side tokens, calls) per subagent type, from saved pages of a session's `assistant` events.
+
+    Each model reply is counted once (a reply comes as one event per content block, each with the
+    same `usage`, under `message.id`). The thread's own replies (no `subagent_type`) are left out:
+    the agent table measures delegation. An event is `{"assistant": {...}}` (the reply possibly
+    under `internal_anthropic_catchall`) or flat, `{"type": "assistant", "message": ...}`. A reply
+    without `message.id` is keyed by the event's own `uuid` or `id`, and counted, never dropped.
+    Calls are the distinct `parent_tool_use_id` values of an agent's replies, plus one for its
+    replies that carry none.
+    """
+    seen: set[str] = set()
+    tokens: dict[str, int] = collections.defaultdict(int)
+    parents: dict[str, set[str]] = collections.defaultdict(set)
+    orphans: set[str] = set()
+    keys = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    for path in paths:
+        for event in _pages(path):
+            body = event.get("assistant")
+            if isinstance(body, dict):
+                inner = body.get("internal_anthropic_catchall", body)
+            else:
+                inner = event if event.get("type") == "assistant" else None
+            if not isinstance(inner, dict) or not inner.get("subagent_type"):
+                continue
+            message = inner.get("message")
+            if not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
+                continue
+            key = str(message.get("id") or event.get("uuid") or event.get("id") or f"#{len(seen)}")
+            if key in seen:
+                continue
+            seen.add(key)
+            agent = _agent_name(str(inner["subagent_type"]))
+            try:
+                tokens[agent] += sum(int(message["usage"].get(k) or 0) for k in keys)
+            except (TypeError, ValueError) as error:
+                raise SystemExit(f"{path}: a reply's usage is not a whole number: {error}") from None
+            parent = inner.get("parent_tool_use_id") or event.get("parent_tool_use_id")
+            if parent:
+                parents[agent].add(str(parent))
+            else:
+                orphans.add(agent)
+    return {agent: (total, len(parents[agent]) + (agent in orphans)) for agent, total in tokens.items()}
 
 
 def read_backfill(path: Path) -> Iterator[Record]:
@@ -491,6 +575,14 @@ def _thousands(value: int) -> str:
     return f"{value / 1_000:,.0f} k"
 
 
+def _kind_total(group: list[AgentRecord], source: str) -> str:
+    """The tokens of one kind of line in a group, "—" when it has none of that kind."""
+    kind = [a.tokens for a in group if a.source == source]
+    if not group and source == "hand":
+        return _thousands(0)  # an agent never called shows 0
+    return _thousands(sum(kind)) if kind else "—"
+
+
 def agent_table(agents: list[AgentRecord], names: Iterable[str] = ()) -> str:
     """Calls and tokens per agent run as a subagent; each known agent shows, with 0 when never called."""
     groups: dict[str, list[AgentRecord]] = collections.defaultdict(list)
@@ -504,10 +596,14 @@ def agent_table(agents: list[AgentRecord], names: Iterable[str] = ()) -> str:
         "Agents called as subagents: this measures delegation. Their tokens are already in the "
         "tables above; work a thread does itself (often the developer's) is not split out.",
         "",
-        "| Agent | Calls | Entries | Tokens (k) | Time (min) | Findings | Blocking |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "Tokens (k) are the calls' own totals, typed from each call's result; input side (k) comes from "
+        "the session's events (`usage.py events`), without output. The two are not comparable, so they "
+        "are never added up.",
+        "",
+        "| Agent | Calls | Entries | Tokens (k) | Input side (k) | Time (min) | Findings | Blocking |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for name in sorted(groups, key=lambda g: -sum(a.tokens for a in groups[g])):
+    for name in sorted(groups, key=lambda g: (-sum(a.tokens for a in groups[g]), g)):
         group = groups[name]
         timed = [a.seconds for a in group if a.seconds is not None]
         if not group:
@@ -522,7 +618,7 @@ def agent_table(agents: list[AgentRecord], names: Iterable[str] = ()) -> str:
         blocking = str(sum(blocked)) if blocked else "—"
         lines.append(
             f"| {name} | {sum(a.calls for a in group)} | {len({a.entry for a in group})} "
-            f"| {_thousands(sum(a.tokens for a in group))} | {minutes} | {findings} | {blocking} |"
+            f"| {_kind_total(group, 'hand')} | {_kind_total(group, 'events')} | {minutes} | {findings} | {blocking} |"
         )
     return "\n".join(lines)
 
@@ -550,6 +646,17 @@ def main(argv: list[str] | None = None) -> int:
     one.add_argument("--seconds", type=int, help="the call's duration (several calls: their sum)")
     one.add_argument("--findings", type=int, help="a reviewing agent: findings it raised")
     one.add_argument("--blocking", type=int, help="a reviewing agent: findings that block the merge")
+    ev = sub.add_parser("events")
+    ev.add_argument("--role", required=True, choices=ROLES)
+    ev.add_argument("--entry", default="", help="journal entry name, YYYY-MM-DD-title")
+    ev.add_argument(
+        "--review",
+        action="append",
+        default=[],
+        metavar="AGENT=FINDINGS/BLOCKING",
+        help="what a reviewing agent found, such as tester=3/0 (once per agent)",
+    )
+    ev.add_argument("pages", type=Path, nargs="+", help="saved list_events answers (JSON)")
     back = sub.add_parser("backfill")
     back.add_argument("--journal", type=Path, default=JOURNAL)
     back.add_argument("--out", type=Path, default=BACKFILL)
@@ -571,6 +678,31 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--tokens, --seconds, --findings and --blocking are 0 or more, --calls 1 or more")
         call = AgentRecord(args.entry[:10], args.entry, args.role, args.agent, args.tokens, args.calls, *counts)
         print(call.comment())
+        return 0
+
+    if args.command == "events":
+        reviews: dict[str, tuple[int, int]] = {}
+        for item in args.review:
+            agent, _, text = item.partition("=")
+            match = re.fullmatch(r"(\d+)/(\d+)", text)
+            if not AGENT_NAME_RE.fullmatch(agent) or not match or int(match[2]) > int(match[1]):
+                parser.error(f"--review {item}: AGENT=FINDINGS/BLOCKING, blocking at most findings")
+            if agent in reviews:
+                parser.error(f"--review {agent} given twice: add its reviews up into one")
+            reviews[agent] = (int(match[1]), int(match[2]))
+        totals = sum_agent_events(args.pages)
+        if not totals:
+            print("No subagent reply with usage in these pages: no agent line to write.", file=sys.stderr)
+            return 1
+        missing = set(reviews) - set(totals)
+        if missing:
+            parser.error(f"--review names agents with no reply in these pages: {', '.join(sorted(missing))}")
+        for agent, (tokens, calls) in sorted(totals.items()):
+            found, blocking = reviews.get(agent, (None, None))
+            call = AgentRecord(
+                args.entry[:10], args.entry, args.role, agent, tokens, calls, None, found, blocking, "events"
+            )
+            print(call.comment())
         return 0
 
     if args.command in ("measure", "turns"):

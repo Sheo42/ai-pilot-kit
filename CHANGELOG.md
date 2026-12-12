@@ -226,6 +226,13 @@
     one that enforces who merges. A project takes `docs/team-mode.md`,
     `scripts/ci/team.py`, `.github/workflows/team.yml` and the changes to
     `todo_view.py`, `usage.py` and `check-docs.sh`.
+33. `usage.py events` writes the `agent-usage` lines from the session itself
+    instead of by hand: from saved pages of its `assistant` events
+    (`list_events`), each model reply counted once, per subagent type, with
+    `--review AGENT=FINDINGS/BLOCKING` for a reviewing agent. Its tokens are
+    the input side only (output is not in the events), and its lines end
+    with `source=events`. From a project that measures every thread this
+    way (its sync issue on the kit's stricter review rules, question 2).
 
 ## 0.1.0 (2026-11-24)
 
