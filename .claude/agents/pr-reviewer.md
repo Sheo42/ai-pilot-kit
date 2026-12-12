@@ -12,6 +12,7 @@ Read first, every time:
 - `docs/process.md` (the pull request checklist)
 - the PR description, the requirements and to-do items it covers
 - the full diff, and the code around it where needed
+- in team mode (`docs/team.md` names two or more people), `docs/team-mode.md`: it says who decides instead of {{OWNER}}
 
 ## What you check
 

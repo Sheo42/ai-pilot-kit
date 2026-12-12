@@ -16,13 +16,13 @@ PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")  # ${{ ... }} in the workflows is G
 IGNORE = shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", "node_modules")
 
 
-def set_up(tmp_path: Path) -> tuple[Path, subprocess.CompletedProcess[str]]:
+def set_up(tmp_path: Path, *extra: str) -> tuple[Path, subprocess.CompletedProcess[str]]:
     repo = tmp_path / "project"
     shutil.copytree(KIT, repo, ignore=IGNORE)
     done = subprocess.run(
         [sys.executable, "scripts/kit/init.py", "--project", "Acme Fleet", "--owner", "Dana",
          "--product", "A web service that tracks delivery vans.", "--security-areas", "sign-in, payments",
-         "--date", "2027-01-04"],
+         "--date", "2027-01-04", *extra],
         cwd=repo, capture_output=True, text=True, check=False)
     return repo, done
 
@@ -50,6 +50,41 @@ def test_the_new_project_passes_its_document_checks(tmp_path: Path) -> None:
     checks = subprocess.run(["bash", "scripts/ci/check-docs.sh"], cwd=repo, capture_output=True, text=True,
                             check=False)
     assert checks.returncode == 0, checks.stdout + checks.stderr
+
+
+def test_without_team_the_project_is_in_one_person_mode(tmp_path: Path) -> None:
+    repo, done = set_up(tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert not (repo / "docs" / "team.md").exists() and not (repo / ".github" / "CODEOWNERS").exists()
+    assert "docs/team.md written" not in done.stdout
+    check = subprocess.run([sys.executable, "scripts/ci/team.py", ".", "--check"], cwd=repo, capture_output=True,
+                           text=True, check=False)
+    assert check.returncode == 0 and "One-person mode" in check.stdout
+
+
+def test_with_team_the_team_file_is_written_and_team_mode_starts_with_a_second_person(tmp_path: Path) -> None:
+    repo, done = set_up(tmp_path, "--team", "--owner-login", "dana-po")
+    assert done.returncode == 0, done.stderr
+    text = (repo / "docs" / "team.md").read_text(encoding="utf-8")
+    assert "| Product owner | `dana-po` |" in text and "owner-login" not in text
+    one = subprocess.run([sys.executable, "scripts/ci/team.py", ".", "--check"], cwd=repo, capture_output=True,
+                         text=True, check=False)
+    assert one.returncode == 0 and "names 1 login" in one.stdout
+    text = text.replace("| Deputy steward | — |", "| Deputy steward | `lee-dev` |")
+    text = text.replace("| product-owner | `dana-po` | — |", "| product-owner | `dana-po` | `lee-dev` |")
+    (repo / "docs" / "team.md").write_text(text, encoding="utf-8")
+    run = [sys.executable, "scripts/ci/team.py", "."]
+    assert subprocess.run([*run, "--check"], cwd=repo, capture_output=True, check=False).returncode == 1
+    assert subprocess.run([*run, "--write"], cwd=repo, capture_output=True, check=False).returncode == 0
+    checks = subprocess.run(["bash", "scripts/ci/check-docs.sh"], cwd=repo, capture_output=True, text=True,
+                            check=False)
+    assert checks.returncode == 0, checks.stdout + checks.stderr
+    assert "Team mode: 2 people" in checks.stdout
+
+
+def test_team_needs_a_login(tmp_path: Path) -> None:
+    repo, done = set_up(tmp_path, "--team")
+    assert done.returncode == 2 and "--owner-login" in done.stderr
 
 
 def test_init_refuses_to_run_twice(tmp_path: Path) -> None:

@@ -11,6 +11,10 @@ Each rule says why in a few words. When {{OWNER}} gives a new standing rule,
 the coordinator saves it in project memory the same day, then starts a
 thread that writes it here or in `docs/process.md` (section 11).
 
+In team mode (`docs/team.md` names two or more people), each person has a
+coordinator of their own, which follows this playbook for that person's
+work; `docs/team-mode.md` says what they share and wins where it differs.
+
 ## 1. What the coordinator does, and does not do
 
 1. It talks with {{OWNER}}, starts threads, hands out number ranges, chooses

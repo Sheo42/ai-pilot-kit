@@ -23,6 +23,9 @@ fi
 python3 scripts/ci/check_docs.py .
 python3 scripts/ci/trace.py . --check
 python3 scripts/ci/touched.py . --check
+# Team mode only (docs/team-mode.md): the team file is valid and CODEOWNERS
+# matches it. Prints "one-person mode" and passes without a team file.
+python3 scripts/ci/team.py . --check
 # A code pull request carries its code review file (docs/process.md, "Reviews,
 # by tier"). CI sets REVIEW_BASE on a pull request that is not a draft; locally:
 # REVIEW_BASE=origin/main bash scripts/ci/check-docs.sh

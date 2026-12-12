@@ -1,0 +1,38 @@
+# Team mode only (docs/team-mode.md, section 4): fails a pull request that
+# claims ("Claims: TODO-NNN" in its description) a to-do ID an older open pull
+# request already claims. Does nothing in the kit repository (it has KIT.md)
+# or without docs/team.md, and scripts/ci/team.py passes in one-person mode.
+# Runs on a description edit too, since that is where the claim is.
+# Runner as in docs.yml: CI_RUNS_ON, or GitHub's hosted runners when unset.
+name: team
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  claims:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # hashFiles works only in a step's if: in a job's if, GitHub rejects the file.
+      - name: Check claims against the other open pull requests
+        if: hashFiles('KIT.md') == '' && hashFiles('docs/team.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        # The first 100 open pull requests, newest first: enough for a team;
+        # an older claim beyond them is not seen.
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" > "$RUNNER_TEMP/pulls.json"
+          python3 scripts/ci/team.py . --claims "$RUNNER_TEMP/pulls.json" --pr "$PR_NUMBER"

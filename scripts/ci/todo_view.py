@@ -12,6 +12,11 @@ prints the one list a reader wants, in Markdown:
 3. Team work: the other open items, bugs left out.
 4. Done: closed items (Status "Done YYYY-MM-DD").
 
+In team mode (docs/team-mode.md, section 8), "Waiting on" is one block per
+person: the open items whose Owner is a role that person owns in
+docs/team.md, `product-owner` included; --owner LOGIN prints that person's
+block only. Items of roles owned by `agent` stay in Team work.
+
 Open items are sorted by priority (P1 first), then by to-do number; Done by
 to-do number. CI writes the view to the run summary (scripts/ci/check-docs.sh).
 
@@ -30,6 +35,9 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import team as team_file  # noqa: E402  (scripts/ci/team.py)
 
 COLUMNS = ["ID", "Item", "Category", "Priority", "Owner", "Blocked by", "Status", "Where"]
 RANGE_FILE = re.compile(r"^(\d{3,})-(\d{3,})\.md$")  # numbers grow to four digits and more
@@ -188,12 +196,50 @@ def render(items: list[Item], owner: str, include_done: bool = True) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_team(items: list[Item], people: dict[str, set[str]], only: str = "", include_done: bool = True) -> str:
+    """The view in team mode: one "Waiting on" block per person (docs/team-mode.md, section 8)."""
+    bugs = open_bugs(items)
+    open_items = [item for item in items if item.closed is None]
+    owned = set().union(*people.values()) if people else set()
+    team = sorted(
+        (item for item in open_items if item.cells["Owner"] not in owned and item.cells["Category"] != BUG),
+        key=priority_key,
+    )
+    done = sorted((item for item in items if item.closed is not None), key=lambda item: item.number)
+    logins = [only] if only else sorted(people)
+    waiting = {login: sorted((item for item in open_items if item.cells["Owner"] in people.get(login, set())),
+                             key=priority_key) for login in logins}
+    counts = ", ".join(f"{len(waiting[login])} waiting on {login}" for login in logins)
+    lines = [
+        "# To-do view",
+        "",
+        f"Built from `docs/todo/` by `scripts/ci/todo_view.py` in team mode: {counts}, "
+        f"{len(team)} team work, {len(done)} done; {bug_count(bugs)}.",
+        "",
+        "## Bugs",
+        "",
+    ]
+    lines += bug_table(bugs)
+    columns = ["ID", "Item", "Category", "Priority", "Owner", "Where"]
+    for login in logins:
+        lines += ["", f"## Waiting on {login}", ""]
+        lines += table(columns, [[item.cells[c] for c in columns] for item in waiting[login]])
+    lines += ["", "## Team work", ""]
+    team_columns = ["ID", "Item", "Category", "Priority", "Blocked by", "Owner", "Status"]
+    lines += table(team_columns, [[item.cells[c] for c in team_columns] for item in team])
+    if include_done:
+        lines += ["", "## Done", ""]
+        lines += table(["ID", "Item", "Closed"], [[item.id, item.cells["Item"], str(item.closed)] for item in done])
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     include_done = "--open" not in args
     bugs_only = "--bugs" in args
     args = [arg for arg in args if arg not in ("--open", "--bugs")]
     owner = os.environ.get("TODO_OWNER", DEFAULT_OWNER)
+    named = "--owner" in args
     if "--owner" in args:
         index = args.index("--owner")
         if index + 1 >= len(args):
@@ -203,7 +249,13 @@ def main(argv: list[str]) -> int:
         del args[index : index + 2]
     root = Path(args[0]) if args else Path(".")
     items = all_items(root)
-    sys.stdout.write(render_bugs(items) if bugs_only else render(items, owner, include_done))
+    team = team_file.load(root)
+    if bugs_only:
+        sys.stdout.write(render_bugs(items))
+    elif team is not None and team.active:
+        sys.stdout.write(render_team(items, team_file.waiting(team), owner if named else "", include_done))
+    else:
+        sys.stdout.write(render(items, owner, include_done))
     return 0
 
 

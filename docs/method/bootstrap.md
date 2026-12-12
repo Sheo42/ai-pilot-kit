@@ -35,6 +35,11 @@ A checklist, in order. Each step says who does it.
    the "Sync request" template get it (`docs/coordinator.md`,
    section 10). A label is not copied by "Use this template".
 6. **Owner:** review and merge. From now on, merging approves.
+7. **Team (optional):** when several people will own roles, run
+   `init.py` with `--team --owner-login <login>`, then follow
+   `docs/team-mode.md`, section 10: the second person in the team file,
+   `scripts/ci/team.py --write`, the code host's ruleset, labels and
+   pinned issues, and one Claude project per person.
 
 ## First week
 

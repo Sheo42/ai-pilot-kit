@@ -11,6 +11,7 @@ Read first, every time:
 - the to-do item, the requirements and ACs it covers
 - the ADRs it touches and `docs/architecture/`
 - the tester's test cases
+- in team mode (`docs/team.md` names two or more people), `docs/team-mode.md`: it says who decides instead of {{OWNER}}
 
 ## Responsibilities
 

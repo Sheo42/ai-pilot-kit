@@ -98,6 +98,7 @@ class Record:
     tokens: dict[str, int] = field(default_factory=lambda: dict.fromkeys(TOKEN_KEYS, 0))
     active_min: int | None = None
     source: str = "none"
+    person: str = ""  # the login whose project ran it, in team mode (docs/team-mode.md, section 8)
 
     def row(self) -> dict[str, str]:
         return {
@@ -116,6 +117,8 @@ class Record:
         if self.active_min is not None:
             parts.append(f"active_min={self.active_min}")
         parts.append(f"source={self.source}")
+        if self.person:
+            parts.append(f"person={self.person}")
         return "<!-- usage: " + " ".join(parts) + " -->"
 
 
@@ -230,7 +233,8 @@ def entry_records(journal: Path) -> Iterator[Record]:
             if source not in SOURCES:
                 raise SystemExit(f"{path.name}: usage record source '{source}' is not a known one")
             role = _known_role(path.name, role)
-            yield Record(path.name[:10], path.stem, role, values.get("model", "unknown"), tokens, minutes, source)
+            yield Record(path.name[:10], path.stem, role, values.get("model", "unknown"), tokens, minutes, source,
+                         values.get("person", ""))
 
 
 def _known_role(name: str, role: str) -> str:
@@ -442,6 +446,8 @@ def report(
         "Model": lambda r: r.model,
         "Month": lambda r: r.date[:7],
     }
+    if any(r.person for r in measured):  # team mode: records name the person whose project ran them
+        keys["Person"] = lambda r: r.person or "not named"
     for title, key in keys.items():
         groups: dict[str, list[Record]] = collections.defaultdict(list)
         for record in measured:

@@ -14,6 +14,12 @@ this folder), writes a short README.md, and keeps KIT_VERSION so the project
 knows which kit version it started from. Then it lists what is left to do by
 hand: every "<!-- choose: ... -->" marker.
 
+With --team --owner-login LOGIN it also writes docs/team.md from the template
+in docs/team-mode.md, with the product owner's code host login. Team mode
+starts only once that file names a second person (docs/team-mode.md, section
+1); without --team, no team file is written and the project is in
+one-person mode.
+
 Standard library only. It refuses to run twice: once CLAUDE.md has no kit
 note, the repository is a project, not the kit.
 """
@@ -35,6 +41,8 @@ CHOOSE = re.compile(r"<!-- choose: (.*?) -->")
 PLACEHOLDER = re.compile(r"(?<!\$)\{\{[A-Z_]+\}\}")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".pytest_cache"}
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".jsonc", ".json", ".txt", ""}
+TEAM_TEMPLATE = re.compile(r"<!-- team-template -->\n```markdown\n(.*?)```\n<!-- /team-template -->", re.DOTALL)
+LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$")
 
 
 def text_files(root: Path) -> list[Path]:
@@ -58,7 +66,14 @@ def parse(argv: list[str]) -> argparse.Namespace:
                         help="main languages and frameworks, once chosen")
     parser.add_argument("--date", default=date.today().isoformat(), help="start date, YYYY-MM-DD (default today)")
     parser.add_argument("--root", default=".", help="repository root (default: current folder)")
+    parser.add_argument("--team", action="store_true",
+                        help="write docs/team.md for team mode (docs/team-mode.md); needs --owner-login")
+    parser.add_argument("--owner-login", default="", help="the product owner's code host login, with --team")
     args = parser.parse_args(argv)
+    if args.team and not LOGIN.match(args.owner_login):
+        parser.error("--team needs --owner-login, the product owner's code host login")
+    if args.owner_login and not args.team:
+        parser.error("--owner-login goes with --team")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.date):
         parser.error(f"--date must be YYYY-MM-DD, not {args.date!r}")
     for name in ("project", "owner", "product", "security_areas", "stack"):
@@ -93,6 +108,13 @@ def main(argv: list[str]) -> int:
             new = new.replace(placeholder, value)
         if new != text:
             path.write_text(new, encoding="utf-8")
+    if args.team:
+        template = TEAM_TEMPLATE.search((root / "docs" / "team-mode.md").read_text(encoding="utf-8"))
+        if template is None:
+            print("docs/team-mode.md has no team template: docs/team.md not written.", file=sys.stderr)
+            return 1
+        (root / "docs" / "team.md").write_text(template.group(1).replace("owner-login", args.owner_login),
+                                               encoding="utf-8")
     shutil.rmtree(root / "scripts" / "kit")
     version = (root / "KIT_VERSION").read_text(encoding="utf-8").strip() if (root / "KIT_VERSION").exists() else "?"
     (root / "README.md").write_text(
@@ -111,6 +133,9 @@ def main(argv: list[str]) -> int:
             for match in CHOOSE.finditer(line):
                 left.append(f"{rel}:{number}: choose {match.group(1)}")
     print(f"{values['{{PROJECT}}']} set up from kit version {version}.")
+    if args.team:
+        print("docs/team.md written: add the second person, then run python3 scripts/ci/team.py --write "
+              "(docs/team-mode.md, section 10).")
     if left:
         print("Left to do by hand (bootstrap step 3 of docs/method/bootstrap.md):")
         print("\n".join(f"  {item}" for item in left))
