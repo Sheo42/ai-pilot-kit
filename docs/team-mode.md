@@ -196,10 +196,12 @@ duplicate check stays as the backstop.
    with no record for the month.
 3. **Review minutes.** Each reviewer notes their minutes in their approving
    review; the steward adds them up in the merge summary.
-4. **The to-do view.** The Owner column holds a role or `product-owner`.
-   `scripts/ci/todo_view.py` prints one "Waiting on" block per person, with
-   the open items of the roles they own; items of roles owned by `agent`
-   stay in "Team work". `--owner <login>` prints that person's block only.
+4. **The to-do view.** The Owner column holds roles or `product-owner`
+   (rows written in one-person mode with the owner's name count as
+   `product-owner`). `scripts/ci/todo_view.py` prints one "Waiting on"
+   block per person, with the open items of the roles they own; items of
+   roles owned by `agent` stay in "Team work". `--owner <login>` keeps that
+   person's "Waiting on" block only.
 
 ## 9. Code host settings
 

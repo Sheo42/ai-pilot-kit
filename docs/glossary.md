@@ -21,8 +21,8 @@ alphabetically within each section.
 | Bug, bug priority | A to-do row with the category `Bug`; its priority comes from impact × likelihood: P1 blocks a user journey or breaks security, P2 has a workaround, P3 is cosmetic |
 | CI queue | Full CI runs take turns on a single runner, in an order the coordinator writes in one issue (the owner can change it); a run that must wait cancels itself and is started again when its turn comes |
 | Claim (team mode) | The line `Claims: TODO-NNN` in a draft pull request's description, opened at the start of a task, saying which to-do items it works on; CI fails the newer of two open pull requests that claim the same item (`docs/team-mode.md`, section 4) |
-| Code owner, CODEOWNERS | In team mode, the people the code host asks to review a pull request that changes their paths; `.github/CODEOWNERS` is generated from the team file by `scripts/ci/team.py` |
 | Claim test | A check that compares what a document says with what the code does, so the two cannot drift apart |
+| Code owner, CODEOWNERS | In team mode, the people the code host asks to review a pull request that changes their paths; `.github/CODEOWNERS` is generated from the team file by `scripts/ci/team.py` |
 | Coordinator, thread | The Claude session that talks with the owner in the project chat, and the separate sessions it starts, one per piece of work |
 | Coordinator playbook | The kit's `docs/coordinator.md`: how the coordinator starts threads, chooses each pull request's reviews and the merge order, and talks with the owner, written so another project does not have to rebuild it from project memory |
 | Deputy steward | In team mode, the person who merges the merge steward's own pull requests, since nobody merges their own |
@@ -51,8 +51,8 @@ alphabetically within each section.
 | Recheck | The challenger's last look at a challenged pull request, once the triaged fixes are pushed: one dated line at the end of the challenge file, naming the commit, saying whether the later commits are only the triaged fixes (`docs/reviews/README.md`, "Recheck") |
 | Round limit | How many CI runs of the same failing job, or review send-backs for the same finding, a session takes before it gets a fresh look and then asks the owner (`docs/process.md`, "Verification") |
 | Repository variable, `CI_RUNS_ON`, `CI_TIMEOUT_MINUTES` | A setting of the GitHub repository that workflows read: `CI_RUNS_ON` names the runner labels, hosted runners when unset; `CI_TIMEOUT_MINUTES` is how long a job may run before GitHub stops it, 20 when unset (`docs/method/ci-runners.md`) |
-| Venv | A Python virtual environment: a folder with its own Python and packages, so what one job installs does not reach another (`docs/method/ci-runners.md`, item 7) |
 | Second approver | In team mode, the person the team file names to approve an area's pull requests when its owner is the author, since the code host refuses an author's own approval |
+| Venv | A Python virtual environment: a folder with its own Python and packages, so what one job installs does not reach another (`docs/method/ci-runners.md`, item 7) |
 | Self-hosted runner | A machine of the owner's that runs CI jobs for a repository, instead of GitHub's hosted runners; never used by a public repository (`docs/method/ci-runners.md`). A job knows which kind of runner it is on from `RUNNER_ENVIRONMENT` (`self-hosted` or `github-hosted`), and a setting that depends on the machine's size follows it (item 9) |
 | Sender tag | `[from: <project>]`, the sending project's short name, at the start of a sync issue's title and body and of each comment on it, so a watch knows its own posts by the tag, never by the account or a footer (`docs/coordinator.md`, section 10, item 5) |
 | Stop the line | A red main branch or a stuck pull request is fixed before new work starts |

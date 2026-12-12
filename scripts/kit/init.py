@@ -89,6 +89,14 @@ def main(argv: list[str]) -> int:
     if not claude_md.exists() or "<!-- kit-note -->" not in claude_md.read_text(encoding="utf-8"):
         print("CLAUDE.md has no kit note: this repository is already a project. Nothing done.", file=sys.stderr)
         return 1
+    team_text = ""
+    if args.team:  # read before any file changes, so a failure leaves the copy as it was
+        team_mode = root / "docs" / "team-mode.md"
+        template = TEAM_TEMPLATE.search(team_mode.read_text(encoding="utf-8")) if team_mode.exists() else None
+        if template is None:
+            print("docs/team-mode.md has no team template: nothing done.", file=sys.stderr)
+            return 1
+        team_text = template.group(1).replace("owner-login", args.owner_login)
     values = {
         "{{PROJECT}}": args.project.strip(),
         "{{OWNER}}": args.owner.strip(),
@@ -108,13 +116,8 @@ def main(argv: list[str]) -> int:
             new = new.replace(placeholder, value)
         if new != text:
             path.write_text(new, encoding="utf-8")
-    if args.team:
-        template = TEAM_TEMPLATE.search((root / "docs" / "team-mode.md").read_text(encoding="utf-8"))
-        if template is None:
-            print("docs/team-mode.md has no team template: docs/team.md not written.", file=sys.stderr)
-            return 1
-        (root / "docs" / "team.md").write_text(template.group(1).replace("owner-login", args.owner_login),
-                                               encoding="utf-8")
+    if team_text:
+        (root / "docs" / "team.md").write_text(team_text, encoding="utf-8")
     shutil.rmtree(root / "scripts" / "kit")
     version = (root / "KIT_VERSION").read_text(encoding="utf-8").strip() if (root / "KIT_VERSION").exists() else "?"
     (root / "README.md").write_text(

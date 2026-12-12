@@ -37,7 +37,7 @@ DUTIES = ("Product owner", "Merge steward", "Deputy steward", "Repository settin
 LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:/[A-Za-z0-9._-]+)?$")
 CODE = re.compile(r"`([^`]+)`")
 SLICE = re.compile(r"^(\d+)-(\d+)$")
-CLAIMS = re.compile(r"^Claims:\s*(.+)$", re.MULTILINE)
+CLAIMS = re.compile(r"^Claims:[ \t]*(.+)$", re.MULTILINE)
 TODO_ID = re.compile(r"TODO-\d{3,}")
 EXEMPT = "<!-- claims: exempt -->"
 HEADER = "# Generated from docs/team.md by scripts/ci/team.py --write; edit the team file, not this one."
@@ -155,6 +155,13 @@ def validate(team: Team) -> list[str]:
             if len(set(role.owners) | set(role.seconds)) < 2:
                 errors.append(f"Roles: '{name}' needs a second approver: the code host refuses an author's "
                               "own approval")
+    named: dict[str, str] = {}
+    for name, role in team.roles.items():
+        for path in role.paths if role.owners else []:
+            if path in named:
+                errors.append(f"Roles: '{path}' is named by both '{named[path]}' and '{name}'; in CODEOWNERS "
+                              "the last line would win and the other owner would never be asked")
+            named.setdefault(path, name)
     po = team.roles.get("product-owner")
     if po and team.duties.get("Product owner") not in po.owners:
         errors.append("Roles: the 'product-owner' row must be owned by the Product owner")
@@ -240,6 +247,9 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     command = args[0]
+    if command not in ("--check", "--codeowners", "--write", "--claims", "--waiting"):
+        print(f"unknown command {command}", file=sys.stderr)
+        return 2
     team = load(root)
     if team is None or not team.active:
         named = 0 if team is None else len(team.logins)

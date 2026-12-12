@@ -82,6 +82,17 @@ def test_with_team_the_team_file_is_written_and_team_mode_starts_with_a_second_p
     assert "Team mode: 2 people" in checks.stdout
 
 
+def test_team_without_its_template_changes_nothing(tmp_path: Path) -> None:
+    repo = tmp_path / "project"
+    shutil.copytree(KIT, repo, ignore=IGNORE)
+    (repo / "docs" / "team-mode.md").write_text("# Team mode\n", encoding="utf-8")
+    done = subprocess.run([sys.executable, "scripts/kit/init.py", "--project", "X", "--owner", "Y", "--product",
+                           "Z", "--security-areas", "W", "--team", "--owner-login", "y-login"], cwd=repo,
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == 1 and "nothing done" in done.stderr
+    assert (repo / "KIT.md").exists() and "kit-note" in (repo / "CLAUDE.md").read_text(encoding="utf-8")
+
+
 def test_team_needs_a_login(tmp_path: Path) -> None:
     repo, done = set_up(tmp_path, "--team")
     assert done.returncode == 2 and "--owner-login" in done.stderr

@@ -177,3 +177,41 @@ def test_usage_report_has_no_person_table_without_people(tmp_path: Path) -> None
 @pytest.mark.parametrize("args", [["--check"], ["--codeowners"], ["--waiting"]])
 def test_every_command_passes_without_a_team_file(tmp_path: Path, args: list[str]) -> None:
     assert team.main([str(tmp_path), *args]) == 0
+
+
+def test_owner_name_counts_as_product_owner_and_cells_may_name_several_roles(tmp_path: Path, capsys,
+                                                                             monkeypatch) -> None:
+    todo_repo(tmp_path)
+    extra = ("| TODO-1004 | Decide hosting | Decision | P1 | Dana | — | Open | — |\n"
+             "| TODO-1005 | Review the threat model | Security | P2 | architect, security-engineer | — | Open | — |\n")
+    path = tmp_path / "docs" / "todo" / "1000-1009.md"
+    path.write_text(path.read_text(encoding="utf-8") + extra, encoding="utf-8")
+    write_team(tmp_path, two_people())
+    monkeypatch.setenv("TODO_OWNER", "Dana")
+    assert todo_view.main([str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "TODO-1004" in out.split("## Waiting on login-a")[1].split("##")[0]
+    assert "TODO-1005" in out.split("## Waiting on login-b")[1].split("##")[0]
+
+
+def test_an_unknown_login_fails_the_todo_view(tmp_path: Path, capsys) -> None:
+    todo_repo(tmp_path)
+    write_team(tmp_path, two_people())
+    assert todo_view.main([str(tmp_path), "--owner", "product-owner"]) == 2
+    assert "names no role owner" in capsys.readouterr().err
+
+
+def test_a_path_named_by_two_roles_is_refused() -> None:
+    text = two_people().replace("`docs/security/`, `docs/requirements/auth/`", "`docs/requirements/`")
+    assert any("named by both 'business-analyst' and 'security-engineer'" in error
+               for error in team.validate(team.parse(text)))
+
+
+def test_an_empty_claims_line_claims_nothing() -> None:
+    assert team.claimed("Claims:\nSee TODO-1013 for context") == set()
+
+
+def test_an_unknown_command_fails_in_both_modes(tmp_path: Path) -> None:
+    assert team.main([str(tmp_path), "--chek"]) == 2
+    write_team(tmp_path, two_people())
+    assert team.main([str(tmp_path), "--chek"]) == 2
