@@ -69,7 +69,7 @@ def test_with_team_the_team_file_is_written_and_team_mode_starts_with_a_second_p
     assert "| Product owner | `dana-po` |" in text and "owner-login" not in text
     one = subprocess.run([sys.executable, "scripts/ci/team.py", ".", "--check"], cwd=repo, capture_output=True,
                          text=True, check=False)
-    assert one.returncode == 0 and "does not say 'Team mode: on'" in one.stdout
+    assert one.returncode == 0 and "says 'Team mode: off'" in one.stdout
     text = text.replace("Team mode: off", "Team mode: on")
     text = text.replace("| Deputy steward | — |", "| Deputy steward | `lee-dev` |")
     text = text.replace("| product-owner | `dana-po` | — |", "| product-owner | `dana-po` | `lee-dev` |")

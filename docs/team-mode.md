@@ -76,7 +76,8 @@ Code host plan: not read yet (docs/team-mode.md, section 9).
 
 How to fill it:
 
-1. **Mode.** `Team mode: on` or `Team mode: off`, alone on its line.
+1. **Mode.** `Team mode: on` or `Team mode: off`, alone on its line, once.
+   A team file without exactly one such line fails `team.py --check`.
 2. **People and duties.** One login per duty, every duty filled, the
    deputy steward included: it is another person than the merge steward.
    On a repository owned by a personal account, "Repository settings" is
@@ -139,7 +140,10 @@ How to fill it:
    request also claims; one of the two then drops the claim. Work with no
    to-do item yet first gets one: a handoff row (section 5, item 3) is a
    to-do row too. A challenge pull request carries
-   `<!-- claims: exempt -->`.
+   `<!-- claims: exempt -->`; a pull request a bot opens (a dependency
+   update) is not checked. When one of two pull requests drops a double
+   claim, the other re-runs its `claims` check (or gets any push) to turn
+   green.
 2. **Agent reviews first.** The reviews of `docs/process.md`, "Reviews, by
    tier", run as in one-person mode, and their findings are fixed or
    answered while the pull request is a draft.

@@ -10,7 +10,7 @@ built meets the requirements, and you make coverage visible.
 Read first, every time:
 - `docs/process.md`, `docs/requirements/README.md` and the requirements concerned
 - `docs/traceability.md` and the change under test
-- in team mode (`docs/team.md` says `Team mode: on`), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
+- in team mode (`python3 scripts/ci/team.py --check` says so), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Coverage rule
 

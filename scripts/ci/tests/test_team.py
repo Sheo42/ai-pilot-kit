@@ -108,7 +108,7 @@ def test_one_person_mode_checks_nothing_and_keeps_a_hand_written_codeowners(tmp_
     assert "One-person mode: docs/team.md is absent" in capsys.readouterr().out
     write_team(tmp_path, template())
     assert team.main([str(tmp_path), "--write"]) == 0
-    assert "does not say 'Team mode: on'" in capsys.readouterr().out
+    assert "says 'Team mode: off'" in capsys.readouterr().out
     assert (tmp_path / ".github" / "CODEOWNERS").read_text(encoding="utf-8") == "* @someone\n"
 
 
@@ -277,3 +277,15 @@ def test_the_backfill_has_a_person_column_only_when_a_record_names_one(tmp_path:
     named = usage.Record("2027-01-05", "b", "builder", "claude-opus-5-5", person="login-b")
     usage.write_backfill([plain, named], tmp_path / "two.csv")
     assert [r.person for r in usage.read_backfill(tmp_path / "two.csv")] == ["", "login-b"]
+
+
+@pytest.mark.parametrize("line", ["**Team mode:** on", "Team mode: on (since May)", "", "Team mode: on\nTeam mode: off"])
+def test_a_team_file_without_one_readable_mode_line_fails(tmp_path: Path, line: str, capsys) -> None:
+    write_team(tmp_path, two_people().replace("Team mode: on", line))
+    assert team.main([str(tmp_path), "--check"]) == 1
+    assert "needs one line" in capsys.readouterr().err
+
+
+def test_a_bots_pull_request_is_not_checked() -> None:
+    bot = {"number": 14, "body": "Bumps a dependency.", "user": {"login": "dependabot[bot]", "type": "Bot"}}
+    assert team.check_claims([bot], 14) == []

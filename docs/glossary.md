@@ -27,7 +27,7 @@ alphabetically within each section.
 | Coordinator playbook | The kit's `docs/coordinator.md`: how the coordinator starts threads, chooses each pull request's reviews and the merge order, and talks with the owner, written so another project does not have to rebuild it from project memory |
 | Decider, area | In team mode, the person whose approving review is the decision on a pull request: the owner of the area (the paths a role names in the team file), or the product owner for scope, risk, gates and process; `scripts/ci/team.py --deciders` lists them for a change |
 | Dependency update pull request, Dependabot | A pull request a bot opens to update a library the project uses (Dependabot is GitHub's); it runs on the hosted runner even when the project uses a self-hosted one. Still red after the bot rebased it, it gets a thread the same day (`docs/process.md`, "Stop the line") |
-| Deputy steward | In team mode, the person who merges the merge steward's own pull requests, since nobody merges their own |
+| Deputy steward | In team mode, the person who merges the merge steward's own pull requests, since nobody merges their own, and takes all the steward's duties while the steward is away |
 | Differential test | A test that runs the old and the new version of something on the same input and compares the results (for example, database migrations run in two orders) |
 | Draft pull request | A pull request marked as not ready: it cannot be merged, and CI runs only its fast checks until it is marked ready for review |
 | Exploratory POC | A throwaway proof of concept built without requirements, to give the owner something to try; closed by turning the feedback into requirements |

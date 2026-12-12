@@ -458,3 +458,5 @@ finding 3 respects and question 3 does not reopen.
    extra `team` job on every pull request, acceptable as they are
    (finding 14)? Suggested answer: remove the column when no record names
    a person; keep the job and say so in the changelog.
+
+Recheck 2026-12-12, commit 65433d6: only the triaged fixes, tests 168 passed, one-person mode unchanged; four left-overs: (1) finding 4: a team file whose mode line is missing, doubled or written another way (bold, text after "on") still gives "One-person mode", exit 0, and the "more than one line" error is never printed; (2) finding 4: the agent files say "`docs/team.md` says `Team mode: on`" and do not point to `team.py --check`, only `CLAUDE.md` does; (3) finding 16, part 3: `scripts/kit/init.py` still refuses a login with an underscore; (4) side effect of finding 7: a pull request a bot opens (dependency update) has no claim line and fails the required `claims` check, which section 4 does not say.

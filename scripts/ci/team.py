@@ -19,8 +19,8 @@ Usage: python3 scripts/ci/team.py [repository root] COMMAND
                       FILE is the JSON list of open pull requests (the code
                       host's "list pull requests" answer); fails when pull
                       request N claims no to-do item (`Claims: TODO-NNN`, or
-                      the exempt marker), or claims one another open pull
-                      request also claims
+                      the exempt marker; a bot's pull request is not checked),
+                      or claims one another open pull request also claims
   --waiting           print, for each person, the to-do owners they answer for
                       (used by scripts/ci/todo_view.py)
 Standard library only.
@@ -295,10 +295,16 @@ def claimed(body: str | None) -> set[str]:
     return found
 
 
+def is_bot(pull: dict) -> bool:
+    """A pull request a bot opened (a dependency update) claims nothing and is not checked."""
+    user = pull.get("user") or {}
+    return user.get("type") == "Bot" or str(user.get("login", "")).endswith("[bot]")
+
+
 def check_claims(pulls: list[dict], number: int) -> list[str]:
     """The run of pull request `number` fails when it claims nothing, or an item another open one claims."""
     mine = next((pull for pull in pulls if pull.get("number") == number), None)
-    if mine is None or EXEMPT in (mine.get("body") or ""):
+    if mine is None or EXEMPT in (mine.get("body") or "") or is_bot(mine):
         return []
     ids = claimed(mine.get("body"))
     if not ids:
@@ -354,8 +360,12 @@ def main(argv: list[str]) -> int:
         print(f"unknown command {command}", file=sys.stderr)
         return 2
     team = load(root)
+    if team is not None and not team.declared:
+        print(f"{TEAM_FILE}: needs one line, alone, 'Team mode: on' or 'Team mode: off'; "
+              f"{'; '.join(team.errors) or 'none found'}", file=sys.stderr)
+        return 1
     if team is None or team.declared != "on":
-        why = "is absent" if team is None else "does not say 'Team mode: on'"
+        why = "is absent" if team is None else "says 'Team mode: off'"
         print(f"One-person mode: {TEAM_FILE} {why}. Nothing checked.")
         return 0
     errors = validate(team)

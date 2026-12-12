@@ -42,7 +42,7 @@ PLACEHOLDER = re.compile(r"(?<!\$)\{\{[A-Z_]+\}\}")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".pytest_cache"}
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".jsonc", ".json", ".txt", ""}
 TEAM_TEMPLATE = re.compile(r"<!-- team-template -->\n```markdown\n(.*?)```\n<!-- /team-template -->", re.DOTALL)
-LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$")
+LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?$")  # as scripts/ci/team.py
 
 
 def text_files(root: Path) -> list[Path]:
