@@ -38,6 +38,11 @@ Bug rows the PR touches, closes and adds); report every change to a judge
 file that weakens a check.
 ```
 
+In team mode (`docs/team-mode.md`), the brief adds one line: "Tag each
+finding with its area, one role of docs/team.md, or 'several'." The
+answers file then gets a "Triaged by" column, filled with the login of the
+person who made the call (`docs/team-mode.md`, section 3).
+
 ## Recheck
 
 Once the triaged fixes are pushed, the coordinator asks the challenger's

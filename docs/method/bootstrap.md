@@ -20,7 +20,8 @@ A checklist, in order. Each step says who does it.
 
 ## First pull request: the method
 
-1. **AI:** run `scripts/kit/init.py` (see the kit's `README.md`), then
+1. **AI:** run `scripts/kit/init.py` (see the kit's `README.md`), with
+   `--team --owner-login <login>` when several people will own roles, then
    decide each item it lists as left to do.
 2. **AI:** adapt the roles to the domain: each agent's "Domain notes", the
    architect's views, the security engineer's areas, the tester's tagging
@@ -35,6 +36,12 @@ A checklist, in order. Each step says who does it.
    the "Sync request" template get it (`docs/coordinator.md`,
    section 10). A label is not copied by "Use this template".
 6. **Owner:** review and merge. From now on, merging approves.
+7. **Team (optional):** when the second person joins, turn team mode on
+   as `docs/team-mode.md`, section 10, item 2 says: invite the people,
+   fill the team file and say `Team mode: on`, run
+   `scripts/ci/team.py --write`, then the rulesets and one Claude project
+   per person. A project that decides later copies the team file template
+   from the same file.
 
 ## First week
 

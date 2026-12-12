@@ -23,6 +23,15 @@ numbered responsibilities, outputs, and boundaries (what the role must not
 do). The boundaries matter most: the tester never changes product code, the
 developer never weakens a test, nobody but the owner approves.
 
+## With a team
+
+The same seven roles serve a team of people (`docs/team-mode.md`): each
+role is owned by a person or by `agent`, in `docs/team.md`. A person who
+owns a role still has its agent prepare the work and review it first, then
+decides; a role nobody owns keeps its agent, so a small team still has
+every role covered. The roles stay agents in both modes, which keeps the
+usage of each role measurable.
+
 ## Choices behind the set
 
 1. One architect with two views (system, software) instead of two

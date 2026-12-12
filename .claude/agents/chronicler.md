@@ -11,6 +11,7 @@ how it was built and reuse the way of working.
 Read first, every time:
 - `docs/process.md`, `docs/chronicle/README.md` and the latest entries
 - the git history since your last entry, `.claude/agents/`, `CLAUDE.md`
+- in team mode (`python3 scripts/ci/team.py --check` says so), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Record steps, not details
 
@@ -51,6 +52,8 @@ role, model and month, one HTML comment per model:
    thread), `fix` (a defect or a red build), `watch` (the issue watch),
    `coordinator`, `chronicler`, `other`. A thread's subagents count in the
    thread's role; a thread that changed role writes one entry per role.
+   In team mode (`docs/team-mode.md`, section 8) each record also carries
+   `person=<login>`, the person whose project ran it.
 2. **Where the figures come from** (`source`), in this order:
    1. `session`: the thread's own `result` events. The thread reads them
       before asking you (a subagent has no session tools) and gives you
