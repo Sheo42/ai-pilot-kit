@@ -6,6 +6,10 @@ defined in `.claude/agents/`. Work runs in one Claude project: a
 coordinator talks with {{OWNER}} and starts one thread per piece of work;
 how it does that is in `docs/coordinator.md`.
 
+When `docs/team.md` says `Team mode: on`, several people share the work,
+each owning roles: `docs/team-mode.md` applies on top of this file and wins
+where they differ on who decides.
+
 ## Who decides
 
 Only {{OWNER}} approves a requirement, accepts an ADR, merges a pull request,
@@ -358,6 +362,7 @@ KIT_VERSION                   the kit version this project started from
 .claude/agents/               the seven roles
 docs/process.md               this file
 docs/coordinator.md           coordinator playbook: threads, reviews, merge order, talking with the owner
+docs/team-mode.md             team mode: several people owning roles (on when docs/team.md says so)
 docs/project-definition.md    scope, roadmap, open questions
 docs/todo/                    the to-do list, one file per range
 docs/glossary.md              every term, in plain words

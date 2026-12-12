@@ -68,7 +68,7 @@ BACKFILL = ROOT / "docs" / "chronicle" / "usage-backfill.csv"
 ROLES = ("builder", "challenger", "design", "fix", "watch", "coordinator", "chronicler", "other")
 SOURCES = ("session", "transcript", "journal", "none")
 TOKEN_KEYS = ("read", "written", "output", "input")
-FIELDS = ("date", "entry", "role", "model", *TOKEN_KEYS, "active_min", "source")
+FIELDS = ("date", "entry", "role", "model", *TOKEN_KEYS, "active_min", "source", "person")
 
 RECORD_RE = re.compile(r"<!--\s*usage:\s*(?P<body>[^>]*?)\s*-->")
 AGENT_RE = re.compile(r"<!--\s*agent-usage:\s*(?P<body>[^>]*?)\s*-->")
@@ -98,6 +98,7 @@ class Record:
     tokens: dict[str, int] = field(default_factory=lambda: dict.fromkeys(TOKEN_KEYS, 0))
     active_min: int | None = None
     source: str = "none"
+    person: str = ""  # the login whose project ran it, in team mode (docs/team-mode.md, section 8)
 
     def row(self) -> dict[str, str]:
         return {
@@ -108,6 +109,7 @@ class Record:
             **{k: str(self.tokens[k]) for k in TOKEN_KEYS},
             "active_min": "" if self.active_min is None else str(self.active_min),
             "source": self.source,
+            "person": self.person,
         }
 
     def comment(self) -> str:
@@ -116,6 +118,8 @@ class Record:
         if self.active_min is not None:
             parts.append(f"active_min={self.active_min}")
         parts.append(f"source={self.source}")
+        if self.person:
+            parts.append(f"person={self.person}")
         return "<!-- usage: " + " ".join(parts) + " -->"
 
 
@@ -230,7 +234,8 @@ def entry_records(journal: Path) -> Iterator[Record]:
             if source not in SOURCES:
                 raise SystemExit(f"{path.name}: usage record source '{source}' is not a known one")
             role = _known_role(path.name, role)
-            yield Record(path.name[:10], path.stem, role, values.get("model", "unknown"), tokens, minutes, source)
+            yield Record(path.name[:10], path.stem, role, values.get("model", "unknown"), tokens, minutes, source,
+                         values.get("person", ""))
 
 
 def _known_role(name: str, role: str) -> str:
@@ -279,13 +284,18 @@ def read_backfill(path: Path) -> Iterator[Record]:
                 tokens,
                 int(active) if active else None,
                 row["source"],
+                row.get("person") or "",  # a backfill written before team mode has no such column
             )
 
 
 def write_backfill(records: Iterable[Record], path: Path) -> int:
     rows = [r.row() for r in records]
+    fields = FIELDS if any(row["person"] for row in rows) else FIELDS[:-1]  # a person column only in team mode
+    for row in rows:
+        if "person" not in fields:
+            del row["person"]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return len(rows)
@@ -442,6 +452,8 @@ def report(
         "Model": lambda r: r.model,
         "Month": lambda r: r.date[:7],
     }
+    if any(r.person for r in measured):  # team mode: records name the person whose project ran them
+        keys["Person"] = lambda r: r.person or "not named"
     for title, key in keys.items():
         groups: dict[str, list[Record]] = collections.defaultdict(list)
         for record in measured:

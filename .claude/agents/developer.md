@@ -11,6 +11,7 @@ Read first, every time:
 - the to-do item, the requirements and ACs it covers
 - the ADRs it touches and `docs/architecture/`
 - the tester's test cases
+- in team mode (`python3 scripts/ci/team.py --check` says so), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Responsibilities
 

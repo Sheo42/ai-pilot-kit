@@ -14,6 +14,7 @@ Read first, every time:
 - `docs/templates/requirement.md` (the format you must use)
 - the existing requirement files, to avoid duplicates
 - `docs/project-definition.md`, when scope is in doubt
+- in team mode (`python3 scripts/ci/team.py --check` says so), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## Responsibilities
 

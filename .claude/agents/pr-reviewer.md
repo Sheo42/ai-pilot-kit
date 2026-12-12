@@ -12,6 +12,7 @@ Read first, every time:
 - `docs/process.md` (the pull request checklist)
 - the PR description, the requirements and to-do items it covers
 - the full diff, and the code around it where needed
+- in team mode (`python3 scripts/ci/team.py --check` says so), `docs/team-mode.md`: it says who decides instead of {{OWNER}}; a session never approves, marks a pull request ready or merges there
 
 ## What you check
 

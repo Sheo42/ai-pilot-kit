@@ -38,7 +38,11 @@ project's domain. The ideas behind it, and why each rule exists, are in
    ```
 
    It fills the placeholders, removes the files only the kit needs, keeps
-   `KIT_VERSION`, and lists what is left to decide by hand.
+   `KIT_VERSION`, and lists what is left to decide by hand. For a team of
+   people who each own roles, add `--team --owner-login <login>` (the
+   product owner's code host login): see
+   [docs/team-mode.md](docs/team-mode.md). Without it the project has one
+   owner, as described here.
 3. Follow [docs/method/bootstrap.md](docs/method/bootstrap.md) from
    "First pull request" on: adapt the roles' "Domain notes", write the
    project definition, merge.
@@ -56,6 +60,7 @@ not specific to its domain come back here by pull request
 | [.claude/skills/verify/](.claude/skills/verify/SKILL.md) | The `verify` skill: the checks a session runs before each commit |
 | [docs/process.md](docs/process.md) | The team process |
 | [docs/coordinator.md](docs/coordinator.md) | Coordinator playbook: threads, reviews, merge order, talking with the owner |
+| [docs/team-mode.md](docs/team-mode.md) | Team mode, optional: several people owning roles, with a team file and CODEOWNERS (untried) |
 | [docs/todo/](docs/todo/README.md) | To-do list: one file per number range, its rules and the first items |
 | [docs/glossary.md](docs/glossary.md) | Glossary with the process terms |
 | [docs/traceability.md](docs/traceability.md) | How the requirements ↔ tests matrix is generated |

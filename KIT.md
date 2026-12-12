@@ -24,7 +24,8 @@ a new project needs and what it does not.
    the way.
 4. **One owner.** Only the kit's owner merges. The rules of
    `docs/process.md` apply here too, except the ones about requirements,
-   phases and the product.
+   phases and the product. The kit repository never has a `docs/team.md`:
+   team mode is for projects.
 5. **Lessons.** A lesson a project learned goes into
    `docs/chronicle/lessons.md` ("Inherited from earlier projects") when it
    is not already a rule; when it is, the rule is enough.
