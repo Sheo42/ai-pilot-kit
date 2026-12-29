@@ -236,13 +236,15 @@
 34. A blind challenge stays blind in project memory too: until the
     challenger's findings are written, the author's notes on the pull
     request hold only the pull request, its branch, its state and its
-    numbers; the coordinator cuts the rest before it starts the challenge,
+    numbers, and so do the notes on an earlier review or challenge of the
+    same change; the coordinator cuts the rest before it starts the challenge,
     and a challenger that was shown more says so in its record
     (`docs/process.md`, "Independent challenge", item 8;
     `docs/coordinator.md`, section 3 and section 5, item 10). From a
     project whose challenger was shown, at its start, the author's note
-    with the form of the fix and its lessons; its owner chose this rule
-    over declaring the slip in each record.
+    with the form of the fix and its lessons, and the summary of the
+    earlier challenge whose finding the pull request corrected; its owner
+    chose this rule over declaring the slip in each record.
 
 ## 0.1.0 (2026-11-24)
 

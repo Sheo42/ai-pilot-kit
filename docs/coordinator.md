@@ -130,11 +130,14 @@ summary itself (`docs/process.md`, "Reviews, by tier"; section 5, item 9).
     author thread's note on the pull request holds only the pull request,
     its branch, its state and the numbers it used. The coordinator's lines
     on it hold no more: a question waiting on {{OWNER}} about it is named
-    by its number, without the design (item 7). Design notes, lessons and
+    by its number, without the design (item 7). The same holds for the
+    notes on an earlier review or challenge of the same change, or of the
+    change whose finding the pull request corrects: they hold only its
+    pull request, its record's file and its numbers. Design notes, lessons and
     weak points, when a thread keeps any there, go in only after: the
     challenge file pushed in its pull request (item 4) is the signal, and
     the challenger tells the author thread. Before it starts the challenge,
-    the coordinator reads the author's note and cuts what is beyond that.
+    the coordinator reads these notes and cuts what is beyond that.
     A challenger that was shown more than that says so in its record.
     Why: a challenger that is shown the author's reasoning when it starts
     is not blind, and nothing in its brief tells it so.
