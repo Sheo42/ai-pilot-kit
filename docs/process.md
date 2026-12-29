@@ -118,8 +118,8 @@ each phase gate; whenever {{OWNER}} asks.
    challenge is asked until the challenger's findings are written, the
    author's notes there on the PR hold only the PR, its branch, its state
    and the numbers it used; the design notes, the lessons and the weak
-   points are added after. A challenger that saw more says so in its
-   record (`docs/coordinator.md`, section 5, item 10).
+   points are added only after. A challenger that was shown more says so
+   in its record (`docs/coordinator.md`, section 5, item 10).
 
 ## Verification
 

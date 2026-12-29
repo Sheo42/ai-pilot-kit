@@ -237,7 +237,7 @@
     challenger's findings are written, the author's notes on the pull
     request hold only the pull request, its branch, its state and its
     numbers; the coordinator cuts the rest before it starts the challenge,
-    and a challenger that saw more says so in its record
+    and a challenger that was shown more says so in its record
     (`docs/process.md`, "Independent challenge", item 8;
     `docs/coordinator.md`, section 3 and section 5, item 10). From a
     project whose challenger was shown, at its start, the author's note
