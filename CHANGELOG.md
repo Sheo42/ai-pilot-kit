@@ -233,6 +233,16 @@
     the input side only (output is not in the events), and its lines end
     with `source=events`. From a project that measures every thread this
     way (its sync issue on the kit's stricter review rules, question 2).
+34. A blind challenge stays blind in project memory too: until the
+    challenger's findings are written, the author's notes on the pull
+    request hold only the pull request, its branch, its state and its
+    numbers; the coordinator cuts the rest before it starts the challenge,
+    and a challenger that saw more says so in its record
+    (`docs/process.md`, "Independent challenge", item 8;
+    `docs/coordinator.md`, section 3 and section 5, item 10). From a
+    project whose challenger was shown, at its start, the author's note
+    with the form of the fix and its lessons; its owner chose this rule
+    over declaring the slip in each record.
 
 ## 0.1.0 (2026-11-24)
 

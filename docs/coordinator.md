@@ -65,7 +65,8 @@ merges:
 
 One file per subject, kept short. A rule that has been written into the
 repository is removed from memory or reduced to a pointer, so the two never
-disagree.
+disagree. While a pull request waits for the findings of its blind
+challenge, the notes on it hold no design (section 5, item 10).
 
 ## 4. Which reviews each pull request gets
 
@@ -123,6 +124,18 @@ summary itself (`docs/process.md`, "Reviews, by tier"; section 5, item 9).
    tester's and the PR reviewer's checks (`docs/reviews/README.md`), and
    only a challenge on a different model from the author's replaces them;
    a challenge on the same model leaves both reviews in place.
+10. **Project memory stays blind too.** Every thread is shown project
+    memory when it starts, the challenger's also. So, from the moment a
+    challenge is asked until the challenger's findings are written, the
+    author thread's note on the pull request holds only the pull request,
+    its branch, its state and the numbers it used; the coordinator's lines
+    on it hold no more. The design notes, the lessons and the weak points
+    go in after: the challenger's message with its findings to the author
+    thread is the signal. Before it starts the challenge, the coordinator
+    reads the author's note and cuts what is beyond that. A challenger
+    that saw more all the same says so in its record. Why: a challenger
+    that is shown the author's reasoning when it starts is not blind, and
+    nothing in its brief tells it so.
 
 ## 6. CI and merging
 
