@@ -113,6 +113,15 @@ each phase gate; whenever {{OWNER}} asks.
    options: pay for the plan, accept the risk in writing, or drop what
    depended on it. Why: a setting can be saved and not enforced, and a step
    built on it is reviewed and followed before anyone sees it cannot work.
+8. What a tool shows every session when it starts (a project memory, shared
+   notes) is part of what the challenger sees. From the moment the
+   challenge is asked until the challenger's findings are written, the
+   author's notes there on the PR hold only the PR, its branch, its state
+   and the numbers it used; the design notes, the lessons and the weak
+   points are added only after. The same holds for the notes on an
+   earlier review or challenge of the same change, or of the change whose
+   finding the PR corrects. A challenger that was shown more says so in
+   its record (`docs/coordinator.md`, section 5, item 10).
 
 ## Verification
 
